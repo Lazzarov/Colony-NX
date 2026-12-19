@@ -23,17 +23,6 @@
 
 **Requires your own Windows copy of RimWorld 1.7.5021 rev1365.** The installer builds a personal ZIP on your PC. No game files or DLC are included in the download.
 
-## Support development
-
-[Support my open-source work on Lava.top](https://app.lava.top/lazar0v?tabId=donate)
-
-- [One-time donation](https://app.lava.top/lazar0v?tabId=donate)
-- [Supporter — $5/month](https://app.lava.top/products/1724de33-371c-4e2d-a1a9-51489ef63fcc/ba97919c-b43d-44ea-aee5-144ec3a8b4ef)
-- [Builder — $10/month](https://app.lava.top/products/1724de33-371c-4e2d-a1a9-51489ef63fcc/6fd55da5-6818-418d-8a29-42f6df74c23f)
-- [Maintainer — $25/month](https://app.lava.top/products/1724de33-371c-4e2d-a1a9-51489ef63fcc/9d84f39a-dee8-46c0-9149-fc775f4d5950)
-
-Donations help cover hardware, testing and development time. They are voluntary and do not purchase private builds, game files, DLC, priority support or guaranteed features. Colony-NX and my other projects are independent and unofficial.
-
 [![Three colonists and their first potato field, captured on Nintendo Switch](media/colony.png)](media/colony.png)
 
 <p align="center">
@@ -110,6 +99,17 @@ The default cap is **30 FPS**. A three-minute Switch run at normal speed average
 </details>
 
 [Report a bug](https://github.com/Lazzarov/Colony-NX/issues/new) with your game version, console model and steps to reproduce it. Keep your ZIP, saves and game files private.
+
+## Support development
+
+[Support my open-source work on Lava.top](https://app.lava.top/lazar0v?tabId=donate)
+
+- [One-time donation](https://app.lava.top/lazar0v?tabId=donate)
+- [Supporter — $5/month](https://app.lava.top/products/1724de33-371c-4e2d-a1a9-51489ef63fcc/ba97919c-b43d-44ea-aee5-144ec3a8b4ef)
+- [Builder — $10/month](https://app.lava.top/products/1724de33-371c-4e2d-a1a9-51489ef63fcc/6fd55da5-6818-418d-8a29-42f6df74c23f)
+- [Maintainer — $25/month](https://app.lava.top/products/1724de33-371c-4e2d-a1a9-51489ef63fcc/9d84f39a-dee8-46c0-9149-fc775f4d5950)
+
+Donations help cover hardware, testing and development time. They are voluntary and do not purchase private builds, game files, DLC, priority support or guaranteed features. Colony-NX and my other projects are independent and unofficial.
 
 ## Credits
 
