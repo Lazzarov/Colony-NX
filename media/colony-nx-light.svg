@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 490 78" width="490" height="78" role="img" aria-labelledby="name">
+  <title id="name">Colony-NX</title>
+  <g fill="#1c2933" fill-rule="evenodd" transform="translate(5 8)">
+    <path d="M0 15 15 0H43L56 13 46 23 37 14H21L14 21V41L21 48H37L46 39 56 49 43 62H15L0 47Z"/>
+    <path fill="#ad590c" d="M38 16 43 26 54 31 43 36 38 46 33 36 22 31 33 26Z"/>
+    <path d="M63 12 75 0H102L114 12V50L102 62H75L63 50ZM77 18V44L81 48H96L100 44V18L96 14H81Z"/>
+    <path d="M124 0H138V48H166V62H124Z"/>
+    <path d="M173 12 185 0H212L224 12V50L212 62H185L173 50ZM187 18V44L191 48H206L210 44V18L206 14H191Z"/>
+    <path d="M234 0H247L272 36V0H286V62H273L248 26V62H234Z"/>
+    <path d="M292 0H308L321 24 334 0H350L328 38V62H314V38Z"/>
+    <path fill="#ad590c" d="M342 30H362V41H342Z"/>
+    <path fill="#ad590c" d="M370 0H383L406 35V0H420V62H407L384 27V62H370Z"/>
+    <path fill="#ad590c" d="M426 0H442L453 19 464 0H480L461 31 480 62H464L453 43 442 62H426L445 31Z"/>
+  </g>
+</svg>

@@ -1,0 +1,37 @@
+Colony-NX    /    0.20.23 Beta 1
+Switch port and Windows installer by Lazar0v
+
+This is a free, unofficial project. You need your own licensed Windows
+installation of RimWorld 1.7.5021 rev1365. Keep the ZIP you build for your
+own use. It contains files from that installation.
+
+Portions of the materials used to create this content/mod are trademarks and/or copyrighted works of Ludeon Studios Inc. All rights reserved by Ludeon. This content/mod is not official and is not endorsed by Ludeon.
+
+Nintendo Switch is a trademark of Nintendo. This project is independent
+of Nintendo and Valve. The original game and its assets remain the
+property of their respective rights holders.
+
+Components
+
+Windows installer
+  Microsoft .NET and Windows Desktop Runtime
+  Mono.Cecil by Jb Evain and contributors
+
+Switch host
+  .NET runtime and the Switch work by pixelomer
+  libnx, newlib and the devkitPro toolchain
+  Mesa NVK and the Switch port by danfromtico
+  Vulkan Memory Allocator, Dear ImGui, FreeType, stb, Expat, zlib, Zstandard
+  MTP code based on mtp-server-nx, adapted for fixed transfer paths,
+  size limits, read-only operations and foreground handling
+  Copyright (C) 2010 The Android Open Source Project
+  Copyright (C) 2019 Gillou68310
+
+HOME shortcut
+  nx-hbloader by the nx-hbloader authors, exported with sphaira
+
+Portions of this software are copyright © 2025 The FreeType Project
+(https://freetype.org). All rights reserved.
+
+See the individual notices in this list. The original game's own license
+and notices are copied from your installation into your local archive.

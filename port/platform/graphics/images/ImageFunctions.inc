@@ -1,0 +1,17 @@
+// The signature list also generates the C# function pointers. The last three functions
+// belong to our reader for preflight and ownership. They are outside the 12 observed routes.
+NX_IMAGE(const char*, stbi_failure_reason, ())
+NX_IMAGE(int, stbi_is_16_bit, (const char*))
+NX_IMAGE(int, stbi_is_16_bit_from_memory, (const stbi_uc*, int))
+NX_IMAGE(int, stbi_is_hdr, (const char*))
+NX_IMAGE(int, stbi_is_hdr_from_memory, (const stbi_uc*, int))
+NX_IMAGE(stbi_uc*, stbi_load, (const char*, int*, int*, int*, int))
+NX_IMAGE(stbi_us*, stbi_load_16, (const char*, int*, int*, int*, int))
+NX_IMAGE(stbi_us*, stbi_load_16_from_memory, (const stbi_uc*, int, int*, int*, int*, int))
+NX_IMAGE(stbi_uc*, stbi_load_from_memory, (const stbi_uc*, int, int*, int*, int*, int))
+NX_IMAGE(float*, stbi_loadf, (const char*, int*, int*, int*, int))
+NX_IMAGE(float*, stbi_loadf_from_memory, (const stbi_uc*, int, int*, int*, int*, int))
+NX_IMAGE(int, stbi_write_jpg_to_func, (stbi_write_func*, void*, int, int, int, const void*, int))
+NX_IMAGE(int, stbi_info, (const char*, int*, int*, int*))
+NX_IMAGE(int, stbi_info_from_memory, (const stbi_uc*, int, int*, int*, int*))
+NX_IMAGE(void, stbi_image_free, (void*))

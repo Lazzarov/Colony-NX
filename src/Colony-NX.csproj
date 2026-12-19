@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <AssemblyName>Colony-NX-Installer</AssemblyName>
+    <RootNamespace>ColonyNX</RootNamespace>
+    <Product>Colony-NX</Product>
+    <Company>Lazar0v</Company>
+    <Authors>Lazar0v</Authors>
+    <Version>0.20.23-beta.1</Version>
+    <AssemblyVersion>0.20.23.1</AssemblyVersion>
+    <FileVersion>0.20.23.1</FileVersion>
+    <Description>Build a personal Switch package from your local game files</Description>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <DebugType>none</DebugType>
+    <Deterministic>true</Deterministic>
+    <SatelliteResourceLanguages>en;ru</SatelliteResourceLanguages>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <ApplicationIcon Condition="Exists('App.ico')">App.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="Artwork/**/*.cs" />
+    <PackageReference Include="Mono.Cecil" Version="0.11.6" />
+    <EmbeddedResource Include="App.ico" LogicalName="App.ico" />
+    <EmbeddedResource Include="../runtime/host.zip" LogicalName="host.zip" />
+    <EmbeddedResource Include="../licenses/*.txt" LogicalName="notices/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

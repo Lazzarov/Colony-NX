@@ -1,0 +1,11 @@
+#pragma once
+
+// Use identical layout switches in every translation unit, including backends.
+#define IMGUI_USE_WCHAR32
+#define IMGUI_ENABLE_FREETYPE
+#define IMGUI_DISABLE_OBSOLETE_FUNCTIONS
+#define IMGUI_DISABLE_WIN32_FUNCTIONS
+#define IMGUI_DISABLE_DEFAULT_SHELL_FUNCTIONS
+#define IMGUI_DISABLE_DEMO_WINDOWS
+#define IMGUI_DISABLE_DEBUG_TOOLS
+#define IMGUI_IMPL_VULKAN_NO_PROTOTYPES

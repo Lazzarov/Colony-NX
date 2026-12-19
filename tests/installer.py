@@ -1,0 +1,81 @@
+"""Exercise the published installer in an isolated folder on Windows (Python 3.11+)."""
+import argparse
+import hashlib
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import zipfile
+import json
+
+from compare_packages import compare
+
+
+def digest(path):
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def run(installer, game, reference):
+    def invoke(*args, expected=0, contains=None):
+        p = subprocess.run([installer, *args], capture_output=True, timeout=300)
+        message = p.stderr.decode("utf-8", "replace")
+        if p.returncode != expected or (contains and contains not in message):
+            raise RuntimeError(f"{args[0]} returned {p.returncode}: {message}")
+        return message
+
+    with tempfile.TemporaryDirectory(prefix="Colony-NX ") as work:
+        root = Path(work)
+        bundle = root / "host.zip"
+        invoke("--export-runtime", bundle)
+        checks = Path(__file__).resolve().parents[1] / "tools/check-runtime.py"
+        import sys
+        subprocess.run([sys.executable, "-B", checks, bundle], check=True)
+        invoke("--export-runtime", bundle, expected=1)
+        invoke("--invalid", expected=2)
+        with zipfile.ZipFile(bundle) as z:
+            files = [r for r in json.loads(z.read("files.json")) if r["Kind"] != "runtime"]
+
+        def originals():
+            paths = [game / r.get("Source", r["Name"]) for r in files]
+            paths.append(game / "RimWorld.exe")
+            return {p: digest(p) for p in paths}
+
+        before = originals()
+        test = root / "Копия игры"
+        test.mkdir()
+        target = root / "Моя колония.zip"
+        invoke("--build", test, target, expected=1, contains="RimWorld.exe")
+        shutil.copyfile(game / "RimWorld.exe", test / "RimWorld.exe")
+        (test / "Version.txt").write_text("1.6", encoding="ascii")
+        invoke("--build", test, target, expected=1, contains="1.7.5021")
+        shutil.copyfile(game / "Version.txt", test / "Version.txt")
+        invoke("--build", test, target, expected=1, contains="Missing game file")
+        first = test / files[0].get("Source", files[0]["Name"])
+        first.parent.mkdir(parents=True, exist_ok=True)
+        first.write_bytes(b"corrupt")
+        invoke("--build", test, target, expected=1, contains="differs")
+        invoke("--build", game, root / "wrong.nsp", expected=1, contains="ZIP filename")
+        invoke("--build", test, test / "inside.zip", expected=1, contains="outside")
+        if target.exists() or any(root.glob("*.partial")):
+            raise RuntimeError("Failure left a package behind")
+        target.write_bytes(b"existing file")
+        invoke("--build", game, target, expected=1, contains="already exists")
+        if target.read_bytes() != b"existing file":
+            raise RuntimeError("Existing file changed")
+        print("Rejected invalid arguments, wrong version, missing and corrupt files, unsafe output and overwrite.")
+        if reference:
+            result = root / "Проверка сборки.zip"
+            invoke("--build", game, result)
+            compare(reference, result)
+        if originals() != before or any(root.glob("*.partial")):
+            raise RuntimeError("Game files changed or incomplete output remained")
+        print("Original files unchanged. No partial ZIP left behind.")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("installer", type=Path)
+    parser.add_argument("game", type=Path)
+    parser.add_argument("--reference", type=Path, help="Local known-good ZIP for a full build and comparison")
+    run(**vars(parser.parse_args()))
