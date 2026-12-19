@@ -23,6 +23,17 @@
 
 **Нужна своя копия RimWorld 1.7.5021 rev1365 для Windows.** Установщик соберёт личный ZIP на вашем ПК. В скачиваемом файле нет игры и дополнений.
 
+## Поддержать разработку
+
+[Поддержать мои open-source проекты на Lava.top](https://app.lava.top/lazar0v?tabId=donate)
+
+- [Разовый донат](https://app.lava.top/lazar0v?tabId=donate)
+- [Supporter — $5 в месяц](https://app.lava.top/products/1724de33-371c-4e2d-a1a9-51489ef63fcc/ba97919c-b43d-44ea-aee5-144ec3a8b4ef)
+- [Builder — $10 в месяц](https://app.lava.top/products/1724de33-371c-4e2d-a1a9-51489ef63fcc/6fd55da5-6818-418d-8a29-42f6df74c23f)
+- [Maintainer — $25 в месяц](https://app.lava.top/products/1724de33-371c-4e2d-a1a9-51489ef63fcc/9d84f39a-dee8-46c0-9149-fc775f4d5950)
+
+Донаты помогают оплачивать оборудование, тестирование и время разработки. Поддержка добровольная и не покупает доступ к закрытым сборкам, игровым файлам, DLC, приоритетной поддержке или гарантированным функциям. Colony-NX и другие мои проекты независимы и неофициальны.
+
 [![Три поселенца и первое картофельное поле на Nintendo Switch](../media/colony.png)](../media/colony.png)
 
 <p align="center">
