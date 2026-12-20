@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using System.Threading;
 using System.Windows.Forms;
 
@@ -32,7 +31,7 @@ internal static class Program
             }
         }
         ApplicationConfiguration.Initialize();
-        Application.Run(new MainForm(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ru"));
+        Application.Run(new MainForm());
         return 0;
     }
 }

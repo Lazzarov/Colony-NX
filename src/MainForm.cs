@@ -16,12 +16,14 @@ internal sealed class MainForm : Form
     private static readonly Color Gold = Color.FromArgb(251,187,78);
     private static readonly Color Surface = Color.FromArgb(246,247,248);
     private static readonly Color Success = Color.FromArgb(24,118,78);
-    private bool ru, closing, completed;
+    private bool closing, completed;
     private CancellationTokenSource running;
     private readonly Panel header = new(), form = new(), done = new(), track = new(), fill = new();
     private readonly Label heading, intro, sourceLabel, destinationLabel, status, footnote, finished, instructions, location;
     private readonly TextBox game, output;
-    private readonly Button language, browse, save, action, notices, restart;
+    private readonly Button browse, save, action, notices, restart;
+    private readonly ComboBox language;
+    private bool ru => language.SelectedIndex == 1;
     private string archivePath;
     private string T(string en, string russian) => ru ? russian : en;
     private static Font Face(float size, bool bold = false) =>
@@ -64,9 +66,8 @@ internal sealed class MainForm : Form
         return box;
     }
 
-    internal MainForm(bool russian)
+    internal MainForm()
     {
-        ru = russian;
         SuspendLayout();
         AutoScaleDimensions = new SizeF(96,96);
         AutoScaleMode = AutoScaleMode.Dpi;
@@ -84,9 +85,12 @@ internal sealed class MainForm : Form
         using (var logo = new Icon(Icon,48,48)) mark.Image = logo.ToBitmap();
         Caption(header,88,17,195,44,28,true,Color.White).Text = "Colony-NX";
         Caption(header,250,22,280,38,14,true,Gold).Text = "0.20.23    /    BETA 1";
-        language = ButtonAt(header,551,23,109,34,Ink,Color.White,true);
-        language.FlatAppearance.BorderColor = Color.FromArgb(78,93,105);
-        language.Click += (_,_) => { ru = !ru; Translate(); };
+        language = Place(header,new ComboBox {
+            DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat,
+            Font = Face(15), ForeColor = Ink, BackColor = Color.White
+        },526,26,134,28);
+        language.Items.AddRange(["English","Русский"]);
+        language.SelectedIndex = 0;
         Place(this,form,32,99,628,257);
         heading = Caption(form,0,0,628,36,23,true);
         intro = Caption(form,0,39,628,27,15,false,Subtle);
@@ -128,6 +132,7 @@ internal sealed class MainForm : Form
         };
         game.TextChanged += (_,_) => ResetStatus();
         output.TextChanged += (_,_) => ResetStatus();
+        language.SelectedIndexChanged += (_,_) => Translate();
         Translate();
         ResumeLayout(false);
         Shown += async (_,_) => {
@@ -140,7 +145,7 @@ internal sealed class MainForm : Form
 
     private void Translate()
     {
-        language.Text = T("Русский","English");
+        language.AccessibleName = T("Installer language","Язык установщика");
         heading.Text = T("Build a package for Nintendo Switch","Сборка для Nintendo Switch");
         intro.Text = T("Select your Windows copy of RimWorld 1.7.5021 rev1365. Base game only.",
             "Нужна RimWorld 1.7.5021 rev1365 для Windows. В архив войдёт только базовая игра.");

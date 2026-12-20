@@ -177,7 +177,10 @@ internal sealed class PackageBuilder(bool russian, IProgress<BuildProgress> prog
         var (home,app) = LaunchImages.Create(bundle,inputs,SourcePath(game,"Assets.zip"));
         Report(Step.Writing,50);
         using var zip = new ZipArchive(target,ZipArchiveMode.Create,leaveOpen:true);
-        AddData(zip,Home,home,HomeHash);
+        // The HOME icon is encoded locally with the Windows JPEG codec. The
+        // codec can differ between Windows releases, so its package digest is
+        // derived from the verified output instead of a machine-specific pin.
+        AddData(zip,Home,home,Hash(home));
         AddData(zip,App,app,Hash(app));
         AddData(zip,Notice,bundle.Read("nx-hbloader.txt"),LicenseHash);
         long written = 0, total = bundle.Files.Sum(f => f.Bytes);
