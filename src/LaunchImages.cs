@@ -70,6 +70,7 @@ internal static class LaunchImages
         using var src = Image.FromStream(stream,true,true);
         Require(src.Width == 128 && src.Height == 128, "Icon dimensions");
         using var canvas = new Bitmap(256,256,PixelFormat.Format24bppRgb);
+        canvas.SetResolution(96,96);
         var target = new Rectangle(0,0,256,256);
         using (var graphics = Graphics.FromImage(canvas))
         {
@@ -88,15 +89,7 @@ internal static class LaunchImages
             Marshal.Copy(pixels,0,map.Scan0,pixels.Length);
         }
         finally { canvas.UnlockBits(map); }
-        // GDI+ uses the JPEG encoder shipped by the local Windows build. Its
-        // quantization tables and metadata vary between Windows releases, so
-        // a byte-for-byte hash would reject an otherwise valid player icon.
-        // Keep the structural checks that the HOME slot needs instead.
-        var output = Jpeg(canvas,100);
-        Require(output.Length == 31427 && output[0]==0xff && output[1]==0xd8 &&
-                output[^2]==0xff && output[^1]==0xd9,
-            "Could not encode the HOME icon. " + Hash(output));
-        return output;
+        return Jpeg(canvas,100);
     }
 
     private static Bitmap Decode(object[] pixels, int width, int height, string alpha)
@@ -197,14 +190,11 @@ internal static class LaunchImages
         var home = bundle.Read("home.bin");
         var app = bundle.Read("port.bin");
         const int offset = 16742720, capacity = 297618;
-        Require(!home.AsSpan(228064,icon.Length).ContainsAnyExcept((byte)0) &&
-            !app.AsSpan(28786744,icon.Length).ContainsAnyExcept((byte)0) &&
-            !app.AsSpan(offset,capacity).ContainsAnyExcept((byte)0),"Launch image slots");
-        icon.CopyTo(home,228064);
-        icon.CopyTo(app,28786744);
+        Require(!app.AsSpan(offset,capacity).ContainsAnyExcept((byte)0),"Launch image slot");
+        (home,app) = LaunchSlots.Fill(home,app,icon,28786744);
         var splash = Splash(bundle,inputs,assets);
         splash.CopyTo(app,offset);
-        if (Hash(splash) == "d5e38357fa10814198f5c0faa9f5a23c77976f792dab0d0a240b5adf981d6b4f")
+        if (home!=null && Hash(splash) == "d5e38357fa10814198f5c0faa9f5a23c77976f792dab0d0a240b5adf981d6b4f")
             Require(Hash(app) == AppHash,"Standalone application");
         return (home,app);
     }

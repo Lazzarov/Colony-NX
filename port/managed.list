@@ -21,6 +21,7 @@ apps/game/GamePresentation.cs
 apps/game/FrameCosts.cs
 apps/game/PlayRates.cs
 apps/game/FrameRatePanel.cs
+apps/game/FpsOverlay.cs
 apps/game/GameKeyboard.cs
 apps/game/PipelineStore.cs
 apps/game/ColonyFiles.cs

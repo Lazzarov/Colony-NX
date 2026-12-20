@@ -167,8 +167,8 @@ namespace Nx.Game
             if (shown) return;
             var actions=controls.Update(sample,seconds);
             bool pan=false,abortPan=false;
-            RouteTouchCamera(loaded,sample,ref actions,ref pan,ref abortPan);
             RouteLists(loaded,ref sample,ref actions);
+            RouteTouchCamera(loaded,sample,ref actions,ref pan,ref abortPan);
             if (sample.Contacts!=0) cursorHidden=true;
             else if (!wasConnected && connected) cursorHidden=false;
             else if (pointer.StickMoved || sample.Select!=0 || sample.Context!=0) cursorHidden=false;
@@ -203,16 +203,17 @@ namespace Nx.Game
                         (lostPad && ((right && !rightFromTouch) || (left && !touch)));
             // A long press sends a single right click. The same finger is still
             // down on the next poll and must not cancel its own button release.
-            if ((cancel || (right && !rightFromTouch && sample.Contacts!=0)) && (left || right)) {
+            if ((cancel || (right && !rightFromTouch && sample.Contacts!=0)) && (left || right || middle)) {
                 CancelMapDrag(left,right);
                 input.CancelPointer(window,PointerKind.Mouse,PointerId.Mouse);
-                left=right=rightFromTouch=false;
+                left=right=middle=rightFromTouch=false;
                 lastX=lastY=-1;
             }
             bool pair=sample.Contacts==2;
             // End the drag at its last midpoint. Returning to a single contact
             // first would feed a spurious last motion into Verse's inertia.
             if (middle && !pan) {
+                if (touch && actions.Action==PointerAction.DragEnd) Move(actions.X,actions.Y);
                 if (abortPan || sample.Cancel!=0) {
                     input.CancelPointer(window,PointerKind.Mouse,PointerId.Mouse);
                     middle=false;
@@ -228,7 +229,7 @@ namespace Nx.Game
                 // starts a designation. Give it one poll at the true anchor.
                 // The next sample carries the latest position, even on lift.
                 Move(actions.AnchorX,actions.AnchorY);
-                Button(PointerButton.Left,ref left,true);
+                if (!pan) Button(PointerButton.Left,ref left,true);
             } else Move(pair ? (int)actions.FocusX : actions.X,pair ? (int)actions.FocusY : actions.Y);
             if (!cancel) {
                 bool primary=touch ? actions.Action==PointerAction.Select || (actions.PrimaryHeld && pointer.Dragging)
@@ -236,11 +237,11 @@ namespace Nx.Game
                 bool context=actions.Action==PointerAction.Context ||
                     (right && !rightFromTouch && sample.Context!=0 && connected && sample.Contacts==0 && sample.Cancel==0);
                 if (right && !context) Button(PointerButton.Right,ref right,false);
-                Button(PointerButton.Left,ref left,primary);
+                Button(PointerButton.Left,ref left,primary && !pan);
                 Button(PointerButton.Right,ref right,context && !primary);
                 rightFromTouch=right && touch;
             }
-            ShowCursor(pointer.X,pointer.Y,connected && !cursorHidden,left || right);
+            ShowCursor(pointer.X,pointer.Y,connected && !cursorHidden,left || right || middle);
             bool back=menu || (!cancelContext && actions.Action==PointerAction.Back);
             if (back!=escape) {
                 if (back && loaded && !cancel) ReleaseMapTool(true,0,0);

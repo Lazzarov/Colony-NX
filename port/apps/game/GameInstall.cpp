@@ -21,6 +21,12 @@
 #include "game_files.h"
 #include "UserProfile.h"
 #include "LaunchScreen.h"
+#ifdef NX_BRIDGE_PACKS
+#include "BridgePacks.h"
+#endif
+#ifdef NX_PORTBRIDGE
+#include <portbridge.h>
+#endif
 
 int nxlink=0;
 extern "C" FILE* nxGameProbe();
@@ -254,8 +260,130 @@ bool receiveContent() {
 #endif
 }
 
+#ifdef NX_PORTBRIDGE
+// Bootstrapping is read-only with respect to the owner's known-good base.
+// The SDK has already delivered changed DLLs into a separate project. Only
+// manifest names are used here, never a path supplied in a command or log.
+template<class Copy>
+bool seedBridgeFile(const File& spec,unsigned char* buffer,bool full,Copy copy) {
+    const string final=string(root)+spec.path;
+    struct stat existing{};
+    if (!stat(final.c_str(),&existing))
+        return S_ISREG(existing.st_mode) && existing.st_size==spec.bytes &&
+               (!full || hashMatches(final,spec.bytes,spec.sha,buffer));
+    if (errno!=ENOENT) return false;
+    for (auto k=final.find('/',std::strlen(root));k!=string::npos;k=final.find('/',k+1))
+        if (!directory(final.substr(0,k))) return false;
+    const string pending=final+".pb-part";
+    if (!absent(pending) && unlink(pending.c_str())) return false;
+    auto output=createNew(pending);
+    return output && copy(output.get()) && !fclose(output.release()) &&
+           hashMatches(pending,spec.bytes,spec.sha,buffer) &&
+           absent(final) && !rename(pending.c_str(),final.c_str());
+}
+
+bool bridgeProgress(u64 done,u64 total) {
+    nxlaunch::files(done,total);
+    pb_progress();
+    return !pb_should_stop() && appletMainLoop();
+}
+
+bool copyBase(const File& spec,FILE* output,unsigned char* buffer,u64 done,u64 total) {
+    // PortBridge owns the verified baseline in its project data directory.
+    // The old NX_REUSE path identifies the DBI installation used to create
+    // this build and may be absent after the owner cleans up old builds.
+    // Reading it here made an otherwise complete PortBridge installation
+    // fail with ENOENT before the first frame.
+#ifdef NX_PORTBRIDGE
+    const string source=string(pb_data_dir())+"client" NX_GAME_VARIANT "/"+spec.path;
+#else
+    const string source=string("sdmc:" NX_REUSE)+spec.path;
+#endif
+    if (!verify(source,spec.bytes,spec.sha,false)) return false;
+    FilePtr src(fopen(source.c_str(),"rb"),&fclose);
+    if (!src) return false;
+    for (unsigned left=spec.bytes;left;) {
+        unsigned count=std::min(left,128u*1024);
+        if (fread(buffer,1,count,src.get())!=count || fwrite(buffer,1,count,output)!=count) return false;
+        left-=count;
+        const unsigned copied=spec.bytes-left;
+        if (copied/(4u<<20)!=(copied-count)/(4u<<20) && !bridgeProgress(done+copied,total)) return false;
+    }
+    return true;
+}
+
+bool seedBridge() {
+    if (!pb_data_dir() || string(pb_data_dir())+"client" NX_GAME_VARIANT "/"!=root) return false;
+    pb_stage("checking installed files");
+    auto buffer=std::make_unique<unsigned char[]>(128u*1024);
+    u64 done=0,total=0;
+    for (const auto& file:runtime) total+=file.bytes;
+    for (unsigned i=0;i<fileCount;i++) if (fromCard[i]) total+=files[i].bytes;
+#ifdef NX_BRIDGE_PACKS
+    u64 dataBytes=0,streamBytes=0;
+    for (unsigned i=0;i<fileCount;i++) if (fromPack[i]) {
+        if (fromCard[i] || library(files[i].path) || std::strncmp(files[i].path,"Data/",5)) return false;
+        dataBytes+=files[i].bytes;
+    }
+    for (const auto& part:parts) streamBytes+=part.bytes;
+    if (!dataBytes || dataBytes!=streamBytes) return false;
+    total+=dataBytes;
+#endif
+    unsigned checked=0;
+    auto seed=[&](const File& spec) {
+        if (!(checked++&31u)) {
+            pb_progress();
+            if (pb_should_stop() || !appletMainLoop()) return false;
+        }
+        if (seedBridgeFile(spec,buffer.get(),library(spec.path),[&](FILE* out) {
+                return copyBase(spec,out,buffer.get(),done,total);
+            })) {
+            done+=spec.bytes;
+            nxlaunch::files(done,total);
+            return true;
+        }
+        std::fprintf(stderr,"NX PortBridge missing or changed base file %s errno=%d\n",spec.path,errno);
+        return false;
+    };
+    for (const auto& file:runtime) if (!seed(file)) return false;
+    for (unsigned i=0;i<fileCount;i++) if (fromCard[i] && !seed(files[i])) return false;
+    pb_metric("base_files",checked);
+#ifdef NX_BRIDGE_PACKS
+    pb_stage("checking expansion data");
+    nxpack::Reader reader;
+    const string folder=string(root)+NX_BRIDGE_PACKS;
+    u64 offset=0;
+    unsigned count=0;
+    auto verifyPart=[&](const string& path,unsigned bytes,const char* sha) {
+        return hashMatches(path,bytes,sha,buffer.get());
+    };
+    auto pulse=[&](unsigned copied) { return bridgeProgress(done+copied,total); };
+    for (unsigned i=0;i<fileCount;++i) if (fromPack[i]) {
+        if (!(count&15u) && !pulse(0)) return false;
+        const auto& spec=files[i];
+        if (!seedBridgeFile(spec,buffer.get(),true,[&](FILE* out) {
+                return reader.copy(folder,parts,offset,out,spec.bytes,buffer.get(),128u*1024,verifyPart,pulse);
+            })) {
+            std::fprintf(stderr,"NX PortBridge expansion file %s at %llu errno=%d\n",
+                         spec.path,static_cast<unsigned long long>(offset),errno);
+            return false;
+        }
+        done+=spec.bytes;
+        offset+=spec.bytes;
+        ++count;
+        nxlaunch::files(done,total);
+    }
+    pb_metric("expansion_files",count);
+    if (offset!=streamBytes) return false;
+#endif
+    return done==total;
+}
+#endif
 
 bool installPrivate(bool usb) {
+#ifdef NX_PORTBRIDGE
+    if (usb || !seedBridge()) return false;
+#endif
     string bridgePath=string(root)+bridge.path;
     if (usb && absent(bridgePath)) {
         const string incoming=string(root)+"Probe.dll";
@@ -273,10 +401,17 @@ bool installPrivate(bool usb) {
         if (!ok) return false;
     }
     for (unsigned i=0;i<fileCount;i++) {
+#ifdef NX_PORTBRIDGE
+        if (fromCard[i]) continue; // already checked during the installation pass
+#ifdef NX_BRIDGE_PACKS
+        if (fromPack[i]) continue;
+#endif
+#else
         if (!usb && !(i&31u)) {
             if (!appletMainLoop()) return false;
             nxlaunch::files(i,fileCount);
         }
+#endif
         const auto& spec=files[i];
         if (!verify(string(root)+spec.path,spec.bytes,spec.sha,library(spec.path))) {
             std::fprintf(stderr,"NX verification failed %s errno=%d\n",spec.path,errno);
@@ -399,7 +534,7 @@ extern "C" bool nxGameDefaults() try {
     const string pending=prefs+".nx-"+hex(id,sizeof(id));
     if (!absent(pending) || !writeText(pending,"<PrefsData><volumeMaster>0.25</volumeMaster><fullscreen>False</fullscreen>"
         "<screenWidth>1280</screenWidth><screenHeight>720</screenHeight>"
-        "<langFolderName>Russian</langFolderName></PrefsData>")) return false;
+        "<langFolderName>English</langFolderName></PrefsData>")) return false;
     return absent(prefs) && rename(pending.c_str(),prefs.c_str())==0;
 } catch (...) { return false; }
 extern "C" bool nxInstallGame(bool usb) try {

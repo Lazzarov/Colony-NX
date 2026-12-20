@@ -14,7 +14,12 @@ internal static class Program
             try
             {
                 if (args is ["--build",var game,var zip])
-                    new PackageBuilder(false,null,CancellationToken.None).Run(game,zip);
+                {
+                    var builder = new PackageBuilder(false,null,CancellationToken.None);
+                    builder.Run(game,zip);
+                    if (builder.HbmenuOnly)
+                        Console.Error.WriteLine("Created an hbmenu-only ZIP. This Windows JPEG differs from the HOME icon. Extract switch/ to microSD and launch RimWorld in Application Mode. No NSP is included.");
+                }
                 else if (args is ["--export-runtime",var destination])
                     RuntimeBundle.Export(destination);
                 else

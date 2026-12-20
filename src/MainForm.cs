@@ -16,7 +16,7 @@ internal sealed class MainForm : Form
     private static readonly Color Gold = Color.FromArgb(251,187,78);
     private static readonly Color Surface = Color.FromArgb(246,247,248);
     private static readonly Color Success = Color.FromArgb(24,118,78);
-    private bool closing, completed;
+    private bool closing, completed, hbmenuOnly;
     private CancellationTokenSource running;
     private readonly Panel header = new(), form = new(), done = new(), track = new(), fill = new();
     private readonly Label heading, intro, sourceLabel, destinationLabel, status, footnote, finished, instructions, location;
@@ -84,7 +84,7 @@ internal sealed class MainForm : Form
         var mark = Place(header,new PictureBox { SizeMode = PictureBoxSizeMode.Zoom },29,16,48,48);
         using (var logo = new Icon(Icon,48,48)) mark.Image = logo.ToBitmap();
         Caption(header,88,17,195,44,28,true,Color.White).Text = "Colony-NX";
-        Caption(header,250,22,280,38,14,true,Gold).Text = "0.20.23    /    BETA 1";
+        Caption(header,250,22,280,38,14,true,Gold).Text = "0.20.24    /    BETA 2";
         language = Place(header,new ComboBox {
             DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat,
             Font = Face(15), ForeColor = Ink, BackColor = Color.White
@@ -161,6 +161,13 @@ internal sealed class MainForm : Form
         finished.Text = T("Your ZIP is ready","Архив готов");
         instructions.Text = T("1.  Extract the ZIP to the root of your microSD card.\r\n\r\n2.  Open DBI, select RimWorld.nsp and press X → Install.\r\n\r\n3.  Launch RimWorld from HOME. Allow about two minutes to start.",
             "1.  Распакуйте ZIP в корень карты microSD.\r\n\r\n2.  В DBI выберите RimWorld.nsp и нажмите X → Install.\r\n\r\n3.  Запустите RimWorld из HOME. Загрузка займёт около двух минут.");
+        if (hbmenuOnly)
+        {
+            finished.Text = T("Your ZIP is ready for hbmenu","Архив для hbmenu готов");
+            instructions.Text = T(
+                "Windows produced a different HOME icon. This ZIP has no NSP.\r\n\r\n1.  Extract the switch folder to the root of your microSD card.\r\n\r\n2.  Open hbmenu in Application Mode and launch RimWorld.",
+                "Windows создала другую иконку HOME. В архиве нет NSP.\r\n\r\n1.  Распакуйте папку switch в корень карты microSD.\r\n\r\n2.  Откройте hbmenu в Application Mode и запустите RimWorld.");
+        }
         restart.Text = T("Build another ZIP","Собрать ещё один");
         action.Text = completed ? T("Show in folder","Показать в папке") : T("Create ZIP","Создать ZIP");
         ResetStatus();
@@ -173,6 +180,8 @@ internal sealed class MainForm : Form
         status.Text = completed ? T("All 1,669 files verified. Keep the ZIP private.","Все 1 669 файлов проверены. Не распространяйте архив.") :
             T("Files stay on this PC. Your original installation is left untouched.",
               "Сборка идёт на этом ПК. Исходные файлы игры останутся без изменений.");
+        if (completed && hbmenuOnly)
+            status.Text = T("All 1,668 files verified. Keep the ZIP private.","Все 1 668 файлов проверены. Не распространяйте архив.");
         fill.Width = completed ? track.ClientSize.Width : 0;
         fill.BackColor = completed ? Success : Color.FromArgb(208,132,22);
     }
@@ -228,7 +237,7 @@ internal sealed class MainForm : Form
 
     private void ResetForm()
     {
-        completed = false;
+        completed = hbmenuOnly = false;
         done.Visible = restart.Visible = false;
         form.Visible = footnote.Visible = true;
         output.Text = GameLocator.NewArchive();
@@ -263,6 +272,7 @@ internal sealed class MainForm : Form
         try
         {
             await Task.Run(() => builder.Run(source,destination));
+            hbmenuOnly = builder.HbmenuOnly;
             completed = true;
             location.Text = archivePath = Path.GetFullPath(destination);
             form.Visible = footnote.Visible = false;

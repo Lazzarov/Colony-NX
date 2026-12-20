@@ -10,6 +10,7 @@ namespace Nx.Game
         static ControlProfile padProfile=ControlProfile.Default;
         static GamepadWindow padWindow;
         static bool quickHeld=true,waitForButtons=true,finePointer,waitForPan;
+        static int openingButtons;
         static CameraMapConfig scaledCamera;
         static float originalRate,scaledRate;
 
@@ -24,9 +25,11 @@ namespace Nx.Game
         static partial void ResetGamepad()
         {
             cameraTouch=default;
+            worldDrag=false;
             quickHeld=waitForButtons=waitForPan=true;
             dialogRepeat=default;
             repeatOwner=null;
+            focusOnOpen=null;
             consumeDirection=false;
             ForgetTargets();
             ForgetLists();
@@ -74,6 +77,26 @@ namespace Nx.Game
                    !stack.AnySearchWidgetFocused && UnityEngine.GUIUtility.keyboardControl==0;
         }
 
+        static void OpenPanel()
+        {
+            padWindow=new GamepadWindow(padStore,PanelClosed);
+            Find.WindowStack.Add(padWindow);
+            waitForPan=true;
+        }
+
+        // The colony shortcut opens later in the same poll, after remapping.
+        // Remember its physical buttons and release each one independently.
+        // R3 opens on a neutral digital sample, so it leaves no blocked keys.
+        static int PanelButtons(int buttons,bool panel)
+        {
+            if (!panel) {
+                openingButtons=buttons;
+                return buttons;
+            }
+            openingButtons&=buttons;
+            return buttons&~openingButtons;
+        }
+
         static partial void RouteGamepad(bool loaded,bool menu,ref SceneSample frame)
         {
             ref var c=ref frame.Routed.Controls;
@@ -89,23 +112,23 @@ namespace Nx.Game
             }
             if (loaded && padStore==null && !LongEventHandler.AnyEventNowOrWaiting) {
                 padStore=ProfileStore.ForGame(GenFilePaths.ConfigFolderPath);
+                FpsOverlay.Load(GenFilePaths.ConfigFolderPath);
                 SetProfile(padStore.Saved);
                 GamePresentation.Log("NX gamepad profile "+padStore.Status);
             }
+            if (padStore!=null && loaded && !LongEventHandler.AnyEventNowOrWaiting)
+                FpsOverlay.SyncWindow();
             if (padWindow!=null && (!loaded || !padWindow.IsOpen)) PanelClosed();
             if (request && loaded && padStore!=null && !menu && buttons==0 && !left && !right &&
                 !pointer.Down && c.Contacts==0 && !LongEventHandler.AnyEventNowOrWaiting) {
                 if (padWindow!=null) padWindow.Close();
-                else if (CanOpenPanel()) {
-                    padWindow=new GamepadWindow(padStore,PanelClosed);
-                    Find.WindowStack.Add(padWindow);
-                    waitForPan=true;
-                }
+                else if (CanOpenPanel()) OpenPanel();
             }
 
             // In the settings window the physical controls are always the
             // ones printed on its buttons. A custom layout cannot lock it.
             bool panel=padWindow!=null;
+            buttons=PanelButtons(buttons,panel);
             bool fine=connected && !panel && (frame.Held&SceneButtons.StickL)!=0;
             if (fine!=finePointer) {
                 finePointer=fine;

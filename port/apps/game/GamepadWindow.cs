@@ -36,7 +36,8 @@ namespace Nx.Game
         string feedback;
         string T(string ruText,string enText) => russian ? ruText : enText;
         bool ProfileDirty => draft.Bits!=store.Saved.Bits || draft.Bindings!=store.Saved.Bindings;
-        bool Dirty => ProfileDirty || draftLimit!=initialLimit;
+        bool Dirty => ProfileDirty || draftLimit!=initialLimit || draftScale!=initialScale ||
+            draftFps!=initialFps;
 
         internal GamepadWindow(ProfileStore store,Action closed)
         {
@@ -85,8 +86,10 @@ namespace Nx.Game
                 store.Status==ProfileStatus.ReadOnly && (ProfileDirty || page is 1 or 2) ?
                     T("Файл настроек доступен только для чтения.","The settings file is read-only.") :
                 selected>=0 ? T("Теперь выберите вторую кнопку для обмена.","Select another button to swap their actions.") :
-                page==3 ? T("Лимит действует до выхода из игры. Чем он выше, тем быстрее может расходоваться заряд.",
-                            "The cap lasts until you quit. A higher limit can use more battery power.") :
+                draftScale!=initialScale ? T("После применения подтвердите масштаб в течение 10 секунд.",
+                                            "After applying, confirm the new UI scale within 10 seconds.") :
+                page==3 ? T("Лимит действует до выхода из игры. Настройка счётчика сохраняется.",
+                            "The cap lasts until you quit. Your FPS counter setting is saved.") :
                 page==4 && ProfileDirty ? T("Здесь показана новая раскладка. Сохраните её, чтобы применить.","This preview uses the new bindings. Save to apply them.") :
                 page==4 ? T("Касание — выбор, удержание — приказ. Двигайте карту двумя пальцами, сводите их для отдаления.",
                             "Tap to select, hold for orders. Drag with two fingers to pan the map, pinch to zoom.") :
@@ -193,6 +196,8 @@ namespace Nx.Game
                 if (Button(rect,shortcutNames[i+start],!b.Worker.Disabled,Find.MainTabsRoot.OpenTab==b)) {
                     Close();
                     b.Worker.InterfaceTryActivate();
+                    if (b==MainButtonDefOf.Menu && Find.MainTabsRoot.OpenTab==b)
+                        GameInput.FocusFirstButton(b.TabWindow);
                     return;
                 }
             }
@@ -210,6 +215,7 @@ namespace Nx.Game
             }
         }
 
+        string colonistHint;
         void RefreshHints()
         {
             string Pair(int a,int b) => bindings[a]+" / "+bindings[b];
@@ -221,6 +227,7 @@ namespace Nx.Game
             hints[5]=bindings[2]+" / "+bindings[4]+"+"+bindings[2];
             hints[6]=bindings[1]+" / +";
             hints[7]=Pair(4,5);
+            colonistHint=T("Поселенцы. Удерживайте ","Colonists. Hold ")+bindings[4]+T(" для команд"," for shortcuts");
             hints[8]=bindings[4]+" + "+bindings[0];
             hints[9]=bindings[4]+" + "+bindings[3];
             hints[10]=Pair(6,7);
@@ -232,13 +239,13 @@ namespace Nx.Game
         static readonly string[] hintRu={
             "Курсор. Нажмите для меню","Камера или прокрутка списка","Точное движение курсора",
             "Выбор. Удерживайте для рамки","Приказ или меню действий","Проекты, ввод / боевой режим","Отмена / меню игры",
-            "Переключать поселенцев","Добавить к выделению","Поставить приказ в очередь","Приблизить / отдалить",
+            null,"Добавить к выделению","Поставить приказ в очередь","Приблизить / отдалить",
             "Повернуть постройку","Быстрее / медленнее","Пауза"
         };
         static readonly string[] hintEn={
             "Cursor. Press for quick access","Move camera or scroll list","Precision cursor",
             "Select. Hold to drag a box","Order or context menu","Architect, type / draft","Back / game menu",
-            "Previous / next colonist","Add to selection","Queue an order","Zoom in / out",
+            null,"Add to selection","Queue an order","Zoom in / out",
             "Rotate building","Faster / slower","Pause"
         };
 
@@ -256,7 +263,7 @@ namespace Nx.Game
                 Widgets.Label(new Rect(x,y,w*.31f,h),hints[i]);
                 GUI.color=old;
                 Text.Anchor=TextAnchor.MiddleLeft;
-                Widgets.Label(new Rect(x+w*.32f,y,w*.66f,h),text[i]);
+                Widgets.Label(new Rect(x+w*.32f,y,w*.66f,h),text[i] ?? colonistHint);
             }
         }
 
@@ -321,7 +328,7 @@ namespace Nx.Game
                 float tab=(w-32)/5;
                 for (int i=0;i<5;i++) {
                     string label=i==0 ? T("Колония","Colony") : i==1 ? T("Управление","Controls") :
-                        i==2 ? T("Кнопки","Buttons") : i==3 ? T("Кадры","Frame rate") : T("Подсказки","Help");
+                        i==2 ? T("Кнопки","Buttons") : i==3 ? T("Экран","Display") : T("Подсказки","Help");
                     if (Button(new Rect(i*(tab+8),45,tab,42),label,i!=0 || shortcuts.Length>0,i==page)) {
                         ChangePage(i);
                         return;
@@ -353,10 +360,14 @@ namespace Nx.Game
                     ProfileDirty ? T("Сохранить","Save") : T("Применить","Apply"),
                     Dirty && (!ProfileDirty || store.Status!=ProfileStatus.ReadOnly))) {
                     bool changed=ProfileDirty;
-                    if (!changed || store.Save(draft)) {
+                    bool displayChanged=draftFps!=initialFps;
+                    bool ok=!changed || store.Save(draft);
+                    if (ok && displayChanged) ok=FpsOverlay.Save(draftFps);
+                    if (ok) {
                         if (changed) GamePresentation.Log("NX gamepad profile saved");
                         if (initialLimit!=draftLimit) GamePresentation.SelectLimit(draftLimit);
                         Close();
+                        ApplyScale();
                     } else { failed=true; Refresh(); }
                 }
             } finally {

@@ -89,13 +89,21 @@ namespace Nx.Game
         static partial void RouteOrders(IInputInjector input,bool loaded,ref SceneSample frame)
         {
             if (draftDown) { input.KeyUp(PhysicalKey.KeyR); draftDown=false; }
-            if (!orders.Active && (frame.Held&(SceneButtons.L|SceneButtons.X))==0) return;
+            if (!orders.Active && (frame.Held&(SceneButtons.L|SceneButtons.X))==0 &&
+                frame.Routed.Directions==0) return;
             bool before=orders.Shift;
-            orders.Update(ref frame,loaded && CanModifyOrder(),left || right || pointer.Down,Environment.TickCount64);
+            long now=Environment.TickCount64;
+            bool busy=left || right || middle || pointer.Down;
+            orders.Update(ref frame,loaded && CanModifyOrder(),busy,now);
             if (before!=orders.Shift) {
                 if (orders.Shift) input.KeyDown(PhysicalKey.ShiftLeft);
                 else input.KeyUp(PhysicalKey.ShiftLeft);
             }
+            SetShortcutHints(orders.ShowHints(now) && !orders.ColonyPressed && !busy &&
+                frame.Routed.Controls.Select==0 && frame.Routed.Controls.Context==0 &&
+                frame.Routed.Controls.Contacts==0 && CanOpenPanel() && DialogScope(Find.WindowStack)==null);
+            if (orders.ColonyPressed && padStore!=null && CanOpenPanel() && DialogScope(Find.WindowStack)==null)
+                OpenPanel();
             // Activate the game's own draft key once. Verse decides whether
             // each selected colonist can actually be drafted or released.
             if (orders.DraftPressed && DialogScope(Find.WindowStack)==null && CanDraft()) {
@@ -117,14 +125,28 @@ namespace Nx.Game
             axes=connected ? Deflection(sample.LeftY,1) | Deflection(-sample.LeftX,2) |
                              Deflection(-sample.LeftY,4) | Deflection(sample.LeftX,8) : 0;
             int raw=connected ? axes | (((int)frame.Held&15)<<4) | (((int)frame.Routed.Directions&15)<<8) : 0;
+            bool worldEntry=raw!=0 && loaded && !LongEventHandler.AnyEventNowOrWaiting &&
+                            Current.ProgramState==ProgramState.Entry && LandingPage(Find.WindowStack);
+            if (worldEntry) {
+                // The world camera reads MapDolly (WASD). Q/E and Home/End
+                // are tool rotation and simulation speed on the colony map.
+                var d=frame.Routed.Directions;
+                if ((d&DirectionButtons.Left)!=0) raw|=2;
+                if ((d&DirectionButtons.Right)!=0) raw|=8;
+                if ((d&DirectionButtons.Up)!=0) raw|=1;
+                if ((d&DirectionButtons.Down)!=0) raw|=4;
+                raw&=movement;
+                if ((raw&10)==10) raw&=~10;
+                if ((raw&5)==5) raw&=~5;
+            }
             // Suppressed buttons have to pass through neutral. A press made in
             // a dialog must not trigger construction or unpause after closing it.
             blockedKeys&=raw;
             if (!connectedLastFrame || !allow || !loaded || !connected ||
-                Current.ProgramState!=ProgramState.Playing || Current.Game==null ||
+                (!worldEntry && (Current.ProgramState!=ProgramState.Playing || Current.Game==null)) ||
                 LongEventHandler.AnyEventNowOrWaiting || UnityEngine.GUIUtility.keyboardControl!=0) {
                 blockedKeys=raw;
-            } else if (raw!=0) {
+            } else if (raw!=0 && !worldEntry) {
                 var windows=Find.WindowStack;
                 if (windows==null || windows.AnyWindowAbsorbingAllInput || windows.NonImmediateDialogWindowOpen ||
                     windows.AnySearchWidgetFocused) blockedKeys=raw;
@@ -135,7 +157,7 @@ namespace Nx.Game
             if ((raw&horizontal)==horizontal) blockedKeys|=horizontal;
             if ((raw&vertical)==vertical) blockedKeys|=vertical;
             int next=raw&~blockedKeys;
-            CameraRate(sample,(next&movement)!=0);
+            CameraRate(sample,!worldEntry && (next&movement)!=0);
             int changed=heldKeys^next;
             if (changed==0) return;
             for (int i=0;i<keys.Length;i++)

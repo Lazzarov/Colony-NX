@@ -18,10 +18,11 @@ internal sealed class BuildError(string english, string russian) : Exception(eng
 internal sealed class PackageBuilder(bool russian, IProgress<BuildProgress> progress, CancellationToken token)
 {
     internal const string Version = "1.7.5021 rev1365";
-    internal const string FileName = "Colony-NX-0.20.23-beta.1.zip";
+    internal const string FileName = "Colony-NX-0.20.24-beta.2.zip";
     private readonly Dictionary<string, (long size, string hash)> expected = new(StringComparer.Ordinal);
     private readonly byte[] buffer = new byte[128 * 1024];
     private int last = -1;
+    internal bool HbmenuOnly { get; private set; }
 
     private void Report(Step step, int percent)
     {
@@ -177,10 +178,8 @@ internal sealed class PackageBuilder(bool russian, IProgress<BuildProgress> prog
         var (home,app) = LaunchImages.Create(bundle,inputs,SourcePath(game,"Assets.zip"));
         Report(Step.Writing,50);
         using var zip = new ZipArchive(target,ZipArchiveMode.Create,leaveOpen:true);
-        // The HOME icon is encoded locally with the Windows JPEG codec. The
-        // codec can differ between Windows releases, so its package digest is
-        // derived from the verified output instead of a machine-specific pin.
-        AddData(zip,Home,home,Hash(home));
+        HbmenuOnly = home==null;
+        if (!HbmenuOnly) AddData(zip,Home,home,HomeHash);
         AddData(zip,App,app,Hash(app));
         AddData(zip,Notice,bundle.Read("nx-hbloader.txt"),LicenseHash);
         long written = 0, total = bundle.Files.Sum(f => f.Bytes);
@@ -204,17 +203,21 @@ internal sealed class PackageBuilder(bool russian, IProgress<BuildProgress> prog
         file.Flush(flushToDisk:true);
         file.Position = 0;
         using var zip = new ZipArchive(file,ZipArchiveMode.Read,leaveOpen:true);
-        Require(zip.Entries.Count == 1669 && expected.Count == 1669, "Wrong output layout");
+        int count = HbmenuOnly ? 1668 : 1669;
+        long total = expected.Values.Sum(file => file.size);
+        Require(zip.Entries.Count==count && expected.Count==count &&
+                expected.ContainsKey(Home)==!HbmenuOnly && (HbmenuOnly || total==466761648),
+                "Wrong output layout");
         long read = 0;
         foreach (var item in zip.Entries)
         {
-            Report(Step.Verifying,85+(int)(14*read/466761648L));
+            Report(Step.Verifying,85+(int)(14*read/total));
             using var source = item.Open();
             Require(expected.Remove(item.FullName,out var pin) && item.Length == pin.size &&
                 Hash(source) == pin.hash,"ZIP readback — "+item.FullName);
             read += item.Length;
         }
-        Require(read == 466761648 && expected.Count == 0, "Incomplete package");
+        Require(read==total && expected.Count==0, "Incomplete package");
     }
 
     internal void Run(string sourceFolder, string destination)

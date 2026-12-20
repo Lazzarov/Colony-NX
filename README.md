@@ -11,11 +11,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.23-beta.1/Colony-NX-Installer.exe"><img src="media/download.svg" alt="Download the Windows x64 installer" width="250"></a>
+  <a href="https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.24-beta.2/Colony-NX-Installer.exe"><img src="media/download.svg" alt="Download the Windows x64 installer" width="250"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Lazzarov/Colony-NX/releases/tag/v0.20.23-beta.1">Beta 1 · 0.20.23</a> &nbsp;·&nbsp;
+  <a href="https://github.com/Lazzarov/Colony-NX/releases/tag/v0.20.24-beta.2">Beta 2 · 0.20.24</a> &nbsp;·&nbsp;
   <a href="#installation">Installation</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
   <a href="docs/README.ru.md">Русский</a>
@@ -35,12 +35,12 @@
 
 You'll need a Windows x64 PC, a homebrew-capable Switch with DBI, and about 1 GB free on your microSD card for the game, cache and saves.
 
-1. [Download Colony-NX-Installer.exe](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.23-beta.1/Colony-NX-Installer.exe) and open it. It checks Steam libraries automatically. If needed, choose the folder containing `RimWorld.exe`.
+1. [Download Colony-NX-Installer.exe](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.24-beta.2/Colony-NX-Installer.exe) and open it. It checks Steam libraries automatically. If needed, choose the folder containing `RimWorld.exe`.
 2. Select **Create ZIP**. When verification finishes, click **Show in folder**. Your PC installation stays unchanged.
 3. Extract the ZIP to the **root of your microSD card**. Merge the `switch` folder with the one already there. Keep the existing `User` folder.
 4. In DBI, select `RimWorld.nsp` and press **X → Install**. Launch **RimWorld** from HOME. The first launch can take around two minutes.
 
-The first run defaults to Russian. On the main menu, choose the **Русский** button below the credits to switch languages.
+New profiles start in English. Choose the language button on the main menu to switch to Russian or another included translation.
 
 <details>
 <summary><strong>What should be on the card?</strong></summary>
@@ -55,7 +55,7 @@ microSD/
         └── 34ba892-20261219T003234Z-game/
 ```
 
-The NSP adds a HOME shortcut. It launches `/switch/RimWorld-NX/RimWorld.nro`, so leave the data folder in place. You can also launch the NRO through hbmenu in **Application Mode**. Album's applet mode has too little memory.
+The NSP adds a HOME shortcut. It launches `/switch/RimWorld-NX/RimWorld.nro`, so leave the generated data folder in place. You can also launch the NRO through hbmenu in **Application Mode**. Album's applet mode has too little memory.
 
 </details>
 
@@ -82,11 +82,11 @@ Press the **right stick** for quick access to colony tabs, remapping, sensitivit
 
 </details>
 
-## Beta 1
+## Beta 2
 
-The base game runs locally on Switch. You can create a world, play a colony, save and reload. Steam, Workshop and DLC are disabled for this release. Mod support and long sessions with large colonies are unverified.
+The base game runs locally on Switch. You can create a world, play a colony, save and reload. Steam, Workshop and DLC are disabled for this release. The Beta 2 desktop validation passed. Switch validation for this exact build is still pending.
 
-The default cap is **30 FPS**. A three-minute Switch run at normal speed averaged **29.5 FPS** with three colonists on a 250 × 250 map. Larger colonies and faster simulation speeds may run slower.
+The default cap is **60 FPS**, with a selectable **30 FPS** limit for heavier colonies. Enable the optional FPS counter from **R3 → Display**. Switch performance for this exact Beta 2 build has not yet been measured.
 
 <details>
 <summary><strong>Saves, updates and troubleshooting</strong></summary>
@@ -98,7 +98,7 @@ The default cap is **30 FPS**. A three-minute Switch run at normal speed average
 
 </details>
 
-[Report a bug](https://github.com/Lazzarov/Colony-NX/issues/new) with your game version, console model and steps to reproduce it. Keep your ZIP, saves and game files private.
+[Report a bug](https://github.com/Lazzarov/Colony-NX/issues/new) with your game version, console model and steps to reproduce it. Keep your personal ZIP, saves and game files private.
 
 ## Support development
 

@@ -11,11 +11,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.23-beta.1/Colony-NX-Installer.exe"><img src="../media/download-ru.svg" alt="Скачать установщик для Windows x64" width="250"></a>
+  <a href="https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.24-beta.2/Colony-NX-Installer.exe"><img src="../media/download-ru.svg" alt="Скачать установщик для Windows x64" width="250"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Lazzarov/Colony-NX/releases/tag/v0.20.23-beta.1">Beta 1 · 0.20.23</a> &nbsp;·&nbsp;
+  <a href="https://github.com/Lazzarov/Colony-NX/releases/tag/v0.20.24-beta.2">Beta 2 · 0.20.24</a> &nbsp;·&nbsp;
   <a href="#установка">Установка</a> &nbsp;·&nbsp;
   <a href="#управление">Управление</a> &nbsp;·&nbsp;
   <a href="../README.md">English</a>
@@ -35,12 +35,12 @@
 
 Понадобятся ПК с Windows x64, Switch с поддержкой homebrew и DBI, а также около 1 ГБ свободного места на microSD для игры, кеша и сохранений.
 
-1. [Скачайте Colony-NX-Installer.exe](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.23-beta.1/Colony-NX-Installer.exe) и откройте его. Установщик сам проверит библиотеки Steam. Если игра не нашлась, выберите папку с `RimWorld.exe`.
+1. [Скачайте Colony-NX-Installer.exe](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.24-beta.2/Colony-NX-Installer.exe) и откройте его. Установщик сам проверит библиотеки Steam. Если игра не нашлась, выберите папку с `RimWorld.exe`.
 2. Нажмите **Создать ZIP**. После проверки выберите **Показать в папке**. Исходные файлы игры останутся без изменений.
 3. Распакуйте ZIP **в корень microSD**. Объедините папку `switch` с уже существующей. Сохраните папку `User`, если она есть.
 4. В DBI выберите `RimWorld.nsp` и нажмите **X → Install**. Запустите **RimWorld** из меню HOME. При первом запуске загрузка может занять около двух минут.
 
-По умолчанию игра запускается на русском. Язык можно поменять в главном меню.
+Новые профили запускаются на английском. В главном меню можно выбрать русский или другой доступный перевод.
 
 <details>
 <summary><strong>Как должны лежать файлы на карте?</strong></summary>
@@ -55,7 +55,7 @@ microSD/
         └── 34ba892-20261219T003234Z-game/
 ```
 
-NSP добавляет ярлык в HOME. Он открывает `/switch/RimWorld-NX/RimWorld.nro`, поэтому оставьте папку с данными на карте. Можно запустить NRO через hbmenu в **Application Mode**. В режиме апплета через Альбом игре не хватит памяти.
+NSP добавляет ярлык в HOME. Он открывает `/switch/RimWorld-NX/RimWorld.nro`, поэтому оставьте сгенерированную папку с данными на карте. Можно запустить NRO через hbmenu в **Application Mode**. В режиме апплета через Альбом игре не хватит памяти.
 
 </details>
 
@@ -82,11 +82,11 @@ NSP добавляет ярлык в HOME. Он открывает `/switch/RimW
 
 </details>
 
-## Первая бета
+## Beta 2
 
-На Switch можно создать мир, начать поселение, сохранить и загрузить игру. В этой версии доступна базовая игра без DLC, Steam и Мастерской. Моды и долгие сессии с крупными колониями пока не проверены.
+На Switch можно создать мир, начать поселение, сохранить и загрузить игру. Доступна базовая игра без DLC, Steam и Мастерской. Проверка Beta 2 на ПК пройдена, аппаратный запуск именно этой сборки ещё ожидает проверки.
 
-Стандартный лимит — **30 FPS**. За три минуты на Switch колония из трёх человек на карте 250 × 250 при обычной скорости показала в среднем **29,5 FPS**. В крупных поселениях и на ускорении частота кадров может снижаться.
+По умолчанию выбран лимит **60 FPS**, а для тяжёлых колоний можно выбрать **30 FPS**. Счётчик включается через **R3 → Экран**. Частота кадров Beta 2 на Switch ещё не измерялась.
 
 <details>
 <summary><strong>Сохранения, обновление и решение проблем</strong></summary>

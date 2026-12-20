@@ -95,7 +95,15 @@ namespace Nx.Game
         static long began;
         static bool first=true,reported;
         static int successful;
+        // A short presentation window shared by the optional on-screen
+        // counter. The renderer owns the samples and the GUI only reads the
+        // published integer, so enabling the counter adds no worker thread.
+        static readonly long[] hudPresents=new long[128];
+        static int hudHead,hudCount;
+        static long hudNext;
+        static int hudFpsTenths;
         internal static int Successful => Volatile.Read(ref successful);
+        internal static int HudFpsTenths => Volatile.Read(ref hudFpsTenths);
         static partial void ReportPresent();
         static partial void BridgeScene(int value);
 
@@ -121,6 +129,9 @@ namespace Nx.Game
             if (phase==0) return;
             long now=Stopwatch.GetTimestamp();
             if (stamp!=observed) {
+                hudHead=hudCount=0;
+                hudNext=0;
+                Volatile.Write(ref hudFpsTenths,0);
                 observed=stamp;
                 previousPresent=began=now;
                 frames=0;
@@ -130,6 +141,12 @@ namespace Nx.Game
                     Log("NX Vulkan first successful present");
                 }
                 return;
+            }
+            if (phase>=2 && FpsOverlay.Enabled) SampleHud(now);
+            else if (hudCount!=0) {
+                hudHead=hudCount=0;
+                hudNext=0;
+                Volatile.Write(ref hudFpsTenths,0);
             }
             if ((uint)frames<(uint)intervals.Length) intervals[frames]=now-previousPresent;
             previousPresent=now;
@@ -143,6 +160,27 @@ namespace Nx.Game
             began=now;
             frames=0;
             reported=true;
+        }
+
+        static void SampleHud(long now)
+        {
+            hudPresents[hudHead]=now;
+            hudHead=(hudHead+1)&(hudPresents.Length-1);
+            if (hudCount<hudPresents.Length) ++hudCount;
+            int oldest=(hudHead-hudCount)&(hudPresents.Length-1);
+            while (hudCount>1 && now-hudPresents[oldest]>Stopwatch.Frequency) {
+                oldest=(oldest+1)&(hudPresents.Length-1);
+                --hudCount;
+            }
+            if (now<hudNext) return;
+            long span=now-hudPresents[oldest];
+            if (span<Stopwatch.Frequency/4) {
+                Volatile.Write(ref hudFpsTenths,0);
+                return;
+            }
+            double rate=(hudCount-1)*10.0*Stopwatch.Frequency/span;
+            Volatile.Write(ref hudFpsTenths,(int)Math.Round(Math.Min(rate,9990)));
+            hudNext=now+Stopwatch.Frequency/4;
         }
 
         internal static void Log(string value)
