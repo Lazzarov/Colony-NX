@@ -1,8 +1,5 @@
 namespace Nx.Input
 {
-    // Interpret the mapped Previous action, not the physical L button.
-    // An ordinary tap emits one Previous pulse on release. A chord must
-    // press Shift before the pointer edge and retain it through mouse-up.
     internal struct OrderChord
     {
         enum Phase { Idle, Pending, Shift, Blocked }

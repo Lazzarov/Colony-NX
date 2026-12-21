@@ -55,18 +55,11 @@ extern "C" uint32_t nxGameFocusSnapshot() {
 extern "C" void nxGameWaitNanos(int64_t nanoseconds) {
     if (nanoseconds>0) svcSleepThread(nanoseconds);
 }
-
-// System.Native's libnx branch returns EINVAL for every SysConf selector. These
-// are PAL selector numbers from pal_io.h, not newlib's _SC_* constants. Match
-// the page granularity used by the pinned nxvm and leave other queries intact.
 extern "C" int64_t nxGameSysConf(int32_t selector) {
     constexpr int32_t palPageSize=2;
     if (selector==palPageSize) return 0x1000;
     return SystemNative_SysConf(selector);
 }
-
-// Use the system applet on the application thread. Neither field contents nor
-// the returned UTF-8 string go to logs or the SD transfer channel.
 extern "C" int nxGameKeyboard(const char* initial,char* output,int capacity,int limit,int multiline) {
     if (!initial || !output || limit<1 || limit>256 || capacity!=4*limit+1 ||
         appletGetFocusState()!=AppletFocusState_InFocus) return -1;
@@ -96,7 +89,6 @@ extern "C" FILE* nxGameProbe() { return probe; }
 extern "C" void nxGameArguments(int argc,char** argv,FILE* diagnostics) {
     probe=diagnostics;
     usb=argc==2 && argv && argv[1] && !std::strcmp(argv[1],NX_USB_FLAG);
-    // The USB installer owns its own console until the transfer has ended.
     if (!usb) nxlaunch::show(nxlaunch::Stage::Files);
     if (appletGetAppletType()==AppletType_Application) installed=nxInstallGame(usb);
 }
@@ -104,15 +96,11 @@ extern "C" void nxGameArguments(int argc,char** argv,FILE* diagnostics) {
 namespace {
 constexpr size_t MiB=1024u*1024u;
 bool configureMemory() {
-    // The ordinary stack alias had 480 MiB of VA on the target. PAL and
-    // System.Native reuse the healthy data pool established before startup.
     bool large=nxvm_init_protected(1152*MiB);
     auto info=nxvm_stats();
     if (!large) {
         std::fprintf(stderr,"NX data pool unavailable svc=%08x poisoned=%d capacity=%zu\n",
                      info.last_svc_error,int(info.poisoned),info.capacity);
-        // A clean rejection can still support the entry scene. Never touch
-        // a partial mapping or replace a pool owned by someone else.
         if (info.poisoned || info.capacity || info.reserved || info.committed ||
             info.reservations || nxvm_virtual_capacity() || !nxvm_init(512*MiB)) return false;
         info=nxvm_stats();
@@ -209,8 +197,6 @@ extern "C" void* HostResolvePInvoke(const char* lib,const char* name) {
         BIND(nxWindowApi); BIND(nxVulkanLookup); BIND(nxGameState); BIND(nxGameKeyboard);
         BIND(nxGameWaitNanos);
     }
-    // Waylith's non-Windows Vulkan startup sets the loader environment via libc.
-    // Horizon links newlib statically and has no loadable libc shared object.
     if (!std::strcmp(lib,"libc")) { BIND(setenv); }
     if (!std::strcmp(lib,"vulkan")) {
         BIND(vkCreateInstance); BIND(vkEnumerateInstanceVersion);

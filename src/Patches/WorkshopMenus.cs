@@ -7,9 +7,6 @@ public static partial class GamePatch
 {
     const string ScenarioMenu="System.Void RimWorld.Page_SelectScenario::DoScenarioSelectionList(UnityEngine.Rect)";
     const string ModMenu="System.Void RimWorld.Page_ModsConfig::DoBottomButtons(UnityEngine.Rect)";
-
-    // Both menu actions call SteamUtils.GetAppID before checking for a client.
-    // Keep local scenarios, the forum option and saving/loading mod lists.
     static void OmitWorkshopMenus(ModuleDefinition module)
     {
         var scenarios=Method(module,"RimWorld.Page_SelectScenario","DoScenarioSelectionList","System.Void",1);
@@ -31,17 +28,11 @@ public static partial class GamePatch
               b[60].Operand as string=="FromForum" && b[87].OpCode==OpCodes.Dup &&
               b[88].Operand as string=="UnsubscribeMultiple" && b[98].Operand==b[159] &&
               b[159].Operand as string=="SaveLoadList","Unexpected mod Workshop controls");
-
-        // The unclicked Get Mods branch still has the WidgetRow on the stack.
-        // Continue directly at its next local button, just like fall-through.
         b[31].Operand=b[159];
         for (int i=158;i>=87;i--) b.RemoveAt(i);
         for (int i=58;i>=36;i--) b.RemoveAt(i);
         for (int i=90;i>=65;i--) s.RemoveAt(i);
     }
-
-    // Independently select the surviving original IL by byte range. Check
-    // every remaining operand, including branches across the removed UI.
     static int AuditWorkshopMenu(MethodDefinition original,MethodDefinition output)
     {
         bool scenarios=original.FullName==ScenarioMenu;

@@ -1,5 +1,3 @@
-// The only writable MTP object is nx-build.bin inside a new, empty transfer directory.
-// All file paths, sizes and digests are fixed at build time. USB cannot select a destination.
 #include <switch.h>
 #include <cstdio>
 #include <cstring>
@@ -181,8 +179,6 @@ struct Writer {
 
 #ifdef NX_REUSE
 bool reuseContent() {
-    // The source is fixed in the signed host. Never write into a previous game.
-    // Writer checks every newly written file before publishing it in this build.
     Writer writer(true);
     auto buffer=std::make_unique<unsigned char[]>(128u*1024);
     std::printf("  Verifying existing content on SD...\n");
@@ -261,9 +257,6 @@ bool receiveContent() {
 }
 
 #ifdef NX_PORTBRIDGE
-// Bootstrapping is read-only with respect to the owner's known-good base.
-// The SDK has already delivered changed DLLs into a separate project. Only
-// manifest names are used here, never a path supplied in a command or log.
 template<class Copy>
 bool seedBridgeFile(const File& spec,unsigned char* buffer,bool full,Copy copy) {
     const string final=string(root)+spec.path;
@@ -289,11 +282,6 @@ bool bridgeProgress(u64 done,u64 total) {
 }
 
 bool copyBase(const File& spec,FILE* output,unsigned char* buffer,u64 done,u64 total) {
-    // PortBridge owns the verified baseline in its project data directory.
-    // The old NX_REUSE path identifies the DBI installation used to create
-    // this build and may be absent after the owner cleans up old builds.
-    // Reading it here made an otherwise complete PortBridge installation
-    // fail with ENOENT before the first frame.
 #ifdef NX_PORTBRIDGE
     const string source=string(pb_data_dir())+"client" NX_GAME_VARIANT "/"+spec.path;
 #else
@@ -421,9 +409,6 @@ bool installPrivate(bool usb) {
     if (!usb) nxlaunch::files(fileCount,fileCount);
     return true;
 }
-
-// The SD filesystem can deny a second open while the game writes. Read a bounded
-// suffix through the same read/write descriptor without disturbing the file cursor.
 bool snapshotLog(FILE* file,const string& to) {
     if (!file) return false;
     int fd=fileno(file);
@@ -438,7 +423,6 @@ bool snapshotLog(FILE* file,const string& to) {
     }
     return writeText(to,data);
 }
-// Export snapshots only. No SD navigation, save directory, incoming command or input channel.
 bool snapshot(const string& from,const string& to,long maximum,bool tail) {
     FilePtr file(fopen(from.c_str(),"rb"),&fclose);
     if (!file || fseek(file.get(),0,SEEK_END)) return false;

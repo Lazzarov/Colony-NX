@@ -5,10 +5,6 @@ using System.IO;
 using static ColonyNX.RuntimeBundle;
 
 namespace ColonyNX;
-
-// The existing HOME package is immutable. A different valid Windows JPEG may
-// be used in the NRO, but never in that package. Both assets come from the
-// player's verified copy of the game.
 internal static class LaunchSlots
 {
     internal const int IconLength = 31427;
@@ -44,8 +40,6 @@ internal static class LaunchSlots
         else
         {
             home = null;
-            // ASET follows the executable. Resize only its JPEG and relocate
-            // the unchanged NACP, keeping every executable byte intact.
             var result = new byte[offset+icon.Length+NacpLength];
             app.AsSpan(0,offset).CopyTo(result);
             app.AsSpan(offset+IconLength,NacpLength).CopyTo(result.AsSpan(offset+icon.Length));

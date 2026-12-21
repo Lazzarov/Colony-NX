@@ -6,8 +6,6 @@ using Mono.Cecil.Cil;
 
 public static partial class GamePatch
 {
-    // Re-emitting metadata may renumber tokens and move methods. Compare the resolved
-    // instructions, local types, branches and exception regions of each body instead.
     public static int AuditGameCode(string original,string target)
     {
         using var a=ModuleDefinition.ReadModule(original);

@@ -27,9 +27,6 @@ ImTextureRef texture(ImageRef value) {
     ref._TexData = value.data;
     return ref;
 }
-
-// Flat arguments are intentional. Never return C++ references, classes with constructors
-// or native bool through the managed boundary.
 #define NX_UI(lib, result, name, args, expr) result bridge_##name args { return expr; }
 #include "GuiFunctions.inc"
 #undef NX_UI

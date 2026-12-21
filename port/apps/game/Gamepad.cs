@@ -43,9 +43,6 @@ namespace Nx.Game
                 scaledCamera.dollyRateKeys=originalRate;
             scaledCamera=null;
         }
-
-        // Scale the original keyboard dolly, leaving camera bounds, damping,
-        // zoom and world navigation to the game. Never write a camera setting.
         static void CameraRate(in ControlSample sample,bool moving)
         {
             ResetCameraRate();
@@ -83,10 +80,6 @@ namespace Nx.Game
             Find.WindowStack.Add(padWindow);
             waitForPan=true;
         }
-
-        // The colony shortcut opens later in the same poll, after remapping.
-        // Remember its physical buttons and release each one independently.
-        // R3 opens on a neutral digital sample, so it leaves no blocked keys.
         static int PanelButtons(int buttons,bool panel)
         {
             if (!panel) {
@@ -124,9 +117,6 @@ namespace Nx.Game
                 if (padWindow!=null) padWindow.Close();
                 else if (CanOpenPanel()) OpenPanel();
             }
-
-            // In the settings window the physical controls are always the
-            // ones printed on its buttons. A custom layout cannot lock it.
             bool panel=padWindow!=null;
             buttons=PanelButtons(buttons,panel);
             bool fine=connected && !panel && (frame.Held&SceneButtons.StickL)!=0;
@@ -147,7 +137,6 @@ namespace Nx.Game
                     cursorHidden=false;
                     lastX=lastY=-1;
                 }
-                // Consume page and focus navigation, including shoulder chords.
                 buttons&=3;
             } else buttons=GamepadButtons.Map(buttons,padProfile);
             GamepadButtons.Write(ref frame,buttons);

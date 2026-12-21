@@ -10,13 +10,9 @@ using Handle=Brutal.VulkanApi.VulkanHandleWrapper<Brutal.VulkanApi.VkDevice,Brut
 
 namespace Nx.Game
 {
-    // One slot per Waylith mesh renderer. Never share a live VkPipelineCache
-    // between render threads, and never persist the game's device handles.
     public static unsafe class PipelineStore
     {
         const int Slots=8, Limit=4*1024*1024, Header=32, Digest=32;
-        // Some renderers never draw a mesh. A header and a short empty driver
-        // record are not worth another open on the SD card.
         const int Minimum=64;
         static int nextSlot;
         static readonly Dictionary<(nint,nint),Entry> active=new();
@@ -96,8 +92,6 @@ namespace Nx.Game
                     seeded.InitialDataSize=(nuint)payload.Length;
                     try { cache=handle.CreatePipelineCache(in seeded,allocator); }
                     catch (VkResultError e) when ((int)e.Result is -1 or -2) {
-                        // A large driver blob may not fit. Try the game's normal
-                        // empty cache once, propagating any error on that path.
                         Log("insufficient memory for existing cache");
                         entry.LastDigest=null;
                     }
@@ -113,8 +107,6 @@ namespace Nx.Game
 
         static void Store(Device device,VkPipelineCache cache,Entry entry)
         {
-            // This call is made at the point Waylith has finished using the
-            // cache and is about to destroy it. No GPU wait or per-frame I/O.
             var get=device.PInvoke.vkGetPipelineCacheData.Invoke;
             nuint size=0;
             if (get==null || get(device.Handle,cache,&size,null)!=VkResult.Success ||
@@ -129,8 +121,6 @@ namespace Nx.Game
             if (digest.AsSpan().SequenceEqual(entry.LastDigest)) return;
             string path=entry.Path,old=path+".old",part=path+".part";
             Directory.CreateDirectory(Path.GetDirectoryName(path));
-            // Horizon may reject renaming over an existing entry. Keep the
-            // prior generation readable during the swap, even on a full card.
             using (var stream=new FileStream(part,FileMode.Create,FileAccess.Write,FileShare.None)) {
                 stream.Write(payload);
                 stream.Write(digest);

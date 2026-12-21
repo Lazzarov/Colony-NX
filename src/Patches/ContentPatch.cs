@@ -34,9 +34,6 @@ public static partial class GamePatch
               Calls(close,63,"Dispose") && read.Body.Instructions.Count==29 && Calls(read,7,"ThrowIf") &&
               read.Parameters[0].ParameterType.FullName=="System.Int64" && read.Parameters[1].ParameterType.FullName=="System.Int32" &&
               trim.Body.Instructions.Count==30 && Calls(trim,62,"madvise"),"Asset pack revision");
-
-        // Leave the original handle, central directory, CRC, aliases, codec and bounds checks
-        // in place. Null map/view locals are already valid on the original failure path.
         ClearRange(open,31,61);
         ClearRange(init,59,78);
         ClearRange(close,16,57);
@@ -64,9 +61,6 @@ public static partial class GamePatch
         il.InsertBefore(position,il.Create(OpCodes.Ldarg_0));
         il.InsertBefore(position,il.Create(OpCodes.Ldfld,file));
         il.InsertBefore(position,il.Create(OpCodes.Call,a.ImportReference(release)));
-
-        // A compressed stream may outlive its ReadOnlySpan. Ask the normal audio path
-        // to retain its own copy, just as it does for a non-mapped archive entry.
         var sound=Method(a,"Waylith.Audio.MiniAudio.MiniAudioBackend","LoadSound","Waylith.Audio.IAudioSound",2);
         var flag=sound.Body.Instructions.Single(i=>i.Offset==31);
         Check(sound.Body.Instructions.Count==46 && Calls(sound,3,"TryGetStoredFile") && Calls(sound,32,"LoadSound") &&
@@ -89,8 +83,6 @@ public static partial class GamePatch
               keyed[^2].Operand is MethodReference run &&
               run.FullName=="System.Threading.Tasks.Task System.Threading.Tasks.Task::Run(System.Action)" &&
               keyed[^6].OpCode==OpCodes.Endfinally && keyed[^1].OpCode==OpCodes.Ret,"Cache scheduling ABI");
-        // Cap retained scratch space, not the size of an image. ArrayPool still
-        // services larger requests and the original BC7 and file codecs stay intact.
         pool[0].Operand=1<<20;
         limit.Operand=16<<20;
         using var platform=ModuleDefinition.ReadModule(Path.Combine(Path.GetDirectoryName(output),"Nx.Game.dll"));
@@ -117,9 +109,6 @@ public static partial class GamePatch
 
     static void CacheIdentity(ModuleDefinition a)
     {
-        // This is the build tag of the original offline compiler for the pinned pack.
-        // Never load a compiler DLL to discover its identity on the target. An actual
-        // compile request still takes the original path and fails if Slang is absent.
         var method=Method(a,"Waylith.Rendering.RuntimeShaderCompiler/<>c","<.cctor>b__67_0","System.String");
         var query=method.Body.Instructions.Single(i=>i.Offset==46);
         Check(method.Body.Instructions.Count==18 && query.Operand is MethodReference call &&

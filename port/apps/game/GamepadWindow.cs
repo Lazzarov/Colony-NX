@@ -7,8 +7,6 @@ using Verse;
 
 namespace Nx.Game
 {
-    // An ordinary Verse window in the active game. Navigation uses the actual
-    // rectangles drawn this frame, including after a change in interface scale.
     sealed partial class GamepadWindow : Window
     {
         readonly ProfileStore store;
@@ -134,9 +132,6 @@ namespace Nx.Game
                 bool vertical=direction==DirectionButtons.Up || direction==DirectionButtons.Down;
                 if (!vertical && direction!=DirectionButtons.Left && direction!=DirectionButtons.Right) return false;
                 int sign=direction==DirectionButtons.Left || direction==DirectionButtons.Up ? -1 : 1;
-                // A tab above the grid can be nearer than the next column.
-                // Stay in the current row on Left/Right. A free cursor between
-                // buttons can still acquire a target in any direction.
                 bool inRow=false;
                 if (!vertical) {
                     for (int i=0;i<count;i++) {

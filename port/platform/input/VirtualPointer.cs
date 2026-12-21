@@ -2,7 +2,6 @@ using System;
 
 namespace Nx.Input
 {
-    // One absolute contact in logical pixels, stick axes in the libnx signed range.
     public struct PointerFrame
     {
         public int RightX, RightY, Contacts, Finger, X, Y;
@@ -80,9 +79,6 @@ namespace Nx.Input
             if (frame.Contacts == 0) touchBlocked = false;
             if (!frame.Connected || frame.Cancel || frame.Contacts != 0) selectBlocked = true;
             else if (!frame.Select) selectBlocked = false;
-
-            // Changing the active finger or adding another cancels the gesture.
-            // Wait for a neutral sample before acquiring the next one.
             if (frame.Cancel || frame.Contacts > 1 || frame.Contacts < 0 ||
                 (Owner == PointerSource.Touch && frame.Contacts == 1 && finger != frame.Finger))
             {

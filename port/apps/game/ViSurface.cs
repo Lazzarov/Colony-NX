@@ -5,8 +5,6 @@ using Waylith.Windowing;
 
 namespace Nx.Game
 {
-    // Called by Waylith after it has enabled the two instance extensions. The engine
-    // remains responsible for its Vulkan surface, swapchains and their destruction.
     public static class GameSurface
     {
         [DllImport("NxGame",ExactSpelling=true)]

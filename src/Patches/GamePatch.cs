@@ -4,8 +4,6 @@ using System.Linq;
 using System.Security.Cryptography;
 using Mono.Cecil;
 using Mono.Cecil.Cil;
-
-// Only ever write to the directory of a fresh, private build. The digest check precedes parsing.
 public static partial class GamePatch
 {
     static void Check(bool ok,string reason)
@@ -31,8 +29,6 @@ public static partial class GamePatch
         var entry=Method(a,"RimWorldWaylith.Program","Main","System.Int32",1);
         Check(a.EntryPoint==entry && entry.IsStatic && entry.Parameters[0].ParameterType.FullName=="System.String[]",
               "CLI entry signature");
-        // ResolveEarlyLogRoot and the old Unity log cleanup also use this path. The command-line
-        // savedatafolder option alone does not isolate those operations from the owner's profile.
         var root=Method(a,"RimWorldWaylith.Bootstrap","ResolvePersistentDataRoot","System.String");
         Check(root.IsStatic && root.Body.Instructions.Count==36,"Profile root revision");
         var il=NewBody(root);
@@ -67,7 +63,6 @@ public static partial class GamePatch
         Check(original.Count==27 && original[^2].Operand is MethodReference fallback &&
               fallback.FullName=="System.Int64 System.Diagnostics.Stopwatch::GetTimestamp()","Clock fallback");
         var stamp=(MethodReference)original[^2].Operand;
-        // The engine itself uses Stopwatch.Frequency when the hardware counter is not selected.
         var init=Method(a,clock,".cctor","System.Void").Body.Instructions;
         Check(init[0].Operand is MethodReference decision && decision.Name=="HasInvariantTimeStampCounter" &&
               init[1].Operand is FieldReference field && field.Name=="UsesTimeStampCounter","Clock selector");
@@ -93,8 +88,6 @@ public static partial class GamePatch
         var list=(GenericInstanceType)original.Parameters.Single().ParameterType;
         Check(list.FullName=="System.Collections.Generic.IReadOnlyList`1<System.Reflection.Assembly>" &&
               !original.HasThis && !update.HasThis && !update.HasParameters,"Mod callback ABI");
-        // PrepatcherCompat.ProcessModAssemblies already calls Install. No framework-specific
-        // field injector or frame callback is needed while there are no mod assemblies.
         var host=boot.DeclaringType;
         var live=new FieldDefinition("NxModRuntimeActive",FieldAttributes.Private|FieldAttributes.Static,a.TypeSystem.Boolean);
         host.Fields.Add(live);
@@ -141,8 +134,6 @@ public static partial class GamePatch
               features[1].Operand is FieldReference supported && supported.Name=="IsSupported","Instrumentation switch");
         features[0].OpCode=OpCodes.Ldc_I4_0;
         features[0].Operand=null;
-        // The unsupported branch creates and returns an empty pending queue. Keep that real queue
-        // and avoid compiling references to the WaylithCLR-only transform event signatures.
         var listen=a.GetType(instrument).Methods.Single(m=>m.Name=="SubscribeToMetadataUpdates");
         var ops=listen.Body.Instructions;
         var queue=ops.Single(i=>i.Operand is MethodReference factory &&
@@ -159,8 +150,6 @@ public static partial class GamePatch
             Check(set.Previous.OpCode==OpCodes.Ldc_I4_1,"Profiler capability "+id);
             set.Previous.OpCode=OpCodes.Ldc_I4_0;
         }
-        // Keep the frame profiler. Never manufacture allocation events or pause samples on a CLR
-        // that does not publish them. Reject an explicit request for per-object instrumentation.
         var reason=Ref(a,"System.Void System.NotSupportedException::.ctor(System.String)");
         var sync=Method(a,profiler,"SyncAllocationSubscription","System.Void");
         Check(sync.Body.Instructions.Count(i=>i.Operand is MethodReference m &&
@@ -178,7 +167,6 @@ public static partial class GamePatch
         var loop=Method(a,worker,"WorkerLoop","System.Void");
         var drain=loop.Body.Instructions.Single(i=>i.OpCode==OpCodes.Call && i.Operand==pause);
         Check(!pause.HasThis && !pause.HasParameters,"Pause callback ABI");
-        // Only the optional drain is omitted. Preserve the loop, timings, queue and GC counters.
         drain.OpCode=OpCodes.Nop;
         drain.Operand=null;
         var field=a.GetType(worker).Fields.Single(f=>f.Name=="PauseDrainScratch");

@@ -13,10 +13,6 @@ namespace Nx.Game
         static bool reportedTicks;
         static System.WeakReference<Map> playedMap;
         static int playThread;
-
-        // A direct platform quit skips GenScene.GoToMainMenu. Give the same
-        // owner a chance to finish path jobs and dispose its grids while the
-        // job system and renderer still exist. Never tear down a loading map.
         public static void CloseColony()
         {
             if (Environment.CurrentManagedThreadId!=playThread || playedMap==null ||
@@ -30,15 +26,12 @@ namespace Nx.Game
                 game.Dispose();
                 GamePresentation.Log("NX colony disposed before engine shutdown");
             } catch (Exception ex) {
-                // The engine still owns the final allocation sweep.
                 Console.Error.WriteLine("NX colony shutdown failed: "+ex);
             }
         }
 
         static partial void SetPresentation(bool focused,bool loaded)
         {
-            // Only inspect Verse on its own thread. Loading a map and returning
-            // from HOME must not turn a stalled frame into a TPS measurement.
             int phase=!focused ? 0 : !loaded ? 1 :
                 Current.ProgramState==ProgramState.Playing ? 3 : 2;
             Map map=null;
@@ -46,7 +39,6 @@ namespace Nx.Game
                              (map=Current.Game?.CurrentMap)==null)) phase=1;
             GamePresentation.Scene(phase);
             if (phase!=3) {
-                // Suspend is also used to release input before RequestExit.
                 if (phase!=0) playedMap=null;
                 mapId=-1;
                 firstStamp=0;
@@ -86,18 +78,12 @@ namespace Nx.Game
             reportedTicks=true;
         }
     }
-
-    // The presentation thread owns the timer. The window thread only publishes
-    // phase changes, including a trip to HOME entirely between two presents.
     public static partial class GamePresentation
     {
         static int scene,observed=-1,frames;
         static long began;
         static bool first=true,reported;
         static int successful;
-        // A short presentation window shared by the optional on-screen
-        // counter. The renderer owns the samples and the GUI only reads the
-        // published integer, so enabling the counter adds no worker thread.
         static readonly long[] hudPresents=new long[128];
         static int hudHead,hudCount;
         static long hudNext;
@@ -119,8 +105,6 @@ namespace Nx.Game
 
         public static void Presented(int result)
         {
-            // Count only completed calls to Queue.PresentKHR, never SkipPresent,
-            // failed acquisitions, or the successful early return for a hidden window.
             if (result!=0 && result!=1000001003) return;
             Interlocked.Increment(ref successful);
             ReportPresent();

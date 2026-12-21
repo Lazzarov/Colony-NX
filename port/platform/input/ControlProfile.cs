@@ -4,16 +4,12 @@ using System.Buffers.Binary;
 
 namespace Nx.Input
 {
-    // Stable v1 indices. Each row has seven presets, with the same units as the UI.
     public readonly struct ControlProfile
     {
         static readonly int[][] Values={
             new[]{460,690,920,1150,1380,1610,1840}, new[]{6,10,14,18,22,26,30},
             new[]{350,525,700,875,1050,1225,1400}, new[]{250,350,500,650,800,1000,1200}
         };
-        // Physical A, B, X, Y, L, R, ZL, ZR, Minus, Left, Up, Right, Down.
-        // One nibble per binding. Plus and the stick clicks stay accessible
-        // even after swapping both primary buttons.
         public const int ButtonCount=13;
         internal const ulong Identity=0xCBA9876543210UL;
         public static readonly ControlProfile Default=new ControlProfile(0x02020302);
@@ -54,8 +50,6 @@ namespace Nx.Input
     }
 
     public enum ProfileStatus { Default, Loaded, Recovered, Saved, ReadOnly, Error }
-
-    // One writer. Never open the active slot for writing. Do not downgrade other formats.
     public sealed class ProfileStore
     {
         readonly string[] paths;
@@ -67,8 +61,6 @@ namespace Nx.Input
         public ControlProfile Saved { get; private set; }=ControlProfile.Default;
         public ProfileStatus Status { get; private set; }
         enum Slot { Missing, Invalid, Valid, Unknown }
-
-        // A preview never consults or replaces either SD profile slot.
         ProfileStore() { paths=Array.Empty<string>(); }
         public static ProfileStore ForPreview() => new ProfileStore();
 

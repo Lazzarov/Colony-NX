@@ -4,9 +4,6 @@
 #include <cstdlib>
 #include <cstring>
 #include <type_traits>
-
-// Ordinary allocator pointers are returned to stb. Do not put an allocation header
-// before pixels or adopt the caller's input buffer. Release through stbi_image_free.
 namespace {
 constexpr size_t requestLimit=64u*1024*1024;
 static_assert(std::atomic<uint64_t>::is_always_lock_free);
@@ -74,9 +71,6 @@ NX_IMAGE_EXPORT void* nxImageResolve(const char* lib,const char* name) noexcept 
 #undef NX_IMAGE
     return nullptr;
 }
-
-// Read only after all readers have been joined. Requested bytes include reallocations,
-// so this is deliberately not a measurement of peak memory.
 NX_IMAGE_EXPORT int nxImageCounts(uint64_t* out,int count) noexcept {
     if (!out || count!=5) return -1;
     out[0]=allocations.load(); out[1]=releases.load(); out[2]=resizes.load();

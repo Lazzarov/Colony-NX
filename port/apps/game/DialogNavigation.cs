@@ -6,18 +6,10 @@ using Verse;
 
 namespace Nx.Game
 {
-    // Observe hit boxes only for a requested step, during the original UI's
-    // repaint. No translated strings, fixed screen positions or generated clicks.
     public static partial class GameInput
     {
-        // The entry pane is 550 units high. Above it the game paints a
-        // 73-unit title and a 30-unit credit. Leave a small top margin at
-        // 600/654 logical pixels without moving the controls at 720.
         public static float MenuPanelOffset() =>
             Math.Max(50f,550f/2+73+50+8-UI.screenHeight*.5f);
-
-        // Only the readout's draw decision is adapted. Never change the
-        // learning preferences, pending concepts or the interactive tutorial.
         public static bool ShowLearningReadout()
         {
             if (!TutorSystem.AdaptiveTrainingEnabled) return false;
@@ -32,9 +24,6 @@ namespace Nx.Game
             }
             return true;
         }
-
-        // Called once after the game's own centering, including on a change
-        // of UI scale. Do not recenter actual gameplay, toasts or movable HUDs.
         public static void FitDialog(object candidate)
         {
             if (candidate is not Window window || window is ImmediateWindow or MainTabWindow ||
@@ -50,16 +39,11 @@ namespace Nx.Game
                 rect.width=width-8;
                 rect.x=4;
             }
-            // LearningReadout covers the style picker, editor and clothing
-            // toggles at 720p. Keep those pages at full width and reserve
-            // space for the original panel when it fits.
             bool panel=window is GamepadWindow && Current.ProgramState==ProgramState.Playing;
             bool ideology=window is (Page_ChooseIdeoPreset or Page_ConfigureIdeo or
                                      Page_ConfigureFluidIdeo or Page_ConfigureStartingPawns) && ModsConfig.IdeologyActive;
             if ((panel || ideology) && (TutorSystem.TutorialMode || TutorSystem.AdaptiveTrainingEnabled)) {
                 const int gutter=200+8+8;
-                // The learning helper paints above Dialog. At 120% the
-                // previous fixed width left Help underneath that readout.
                 if (panel && width-gutter-10>=800) rect.width=Math.Min(rect.width,width-gutter-10);
                 if (rect.xMax>width-gutter && rect.width+gutter+4<=width)
                     rect.x=width-gutter-rect.width;
@@ -105,10 +89,6 @@ namespace Nx.Game
                 return MainButtonDefOf.Menu.TabWindow;
             return null;
         }
-
-        // Waylith's GUIToScreenRect scales local coordinates but adds the
-        // group offset afterwards. Rendering scales the offset too. Use the
-        // same transform as the renderer for buttons and nested scroll views.
         static Rect DeviceRect(Rect box)
         {
             var backend=UnityStubs.Gui.GuiBackend.Current;
@@ -126,8 +106,6 @@ namespace Nx.Game
             if (stack!=Find.WindowStack || !stack.CurrentWindowGetsInput) return;
             var owner=stack.currentlyDrawnWindow;
             if (pendingScope!=null && owner!=pendingScope) return;
-            // A D-pad step in a file list should never land on a trash icon.
-            // Those remain accessible to a deliberate stick move or touch.
             if (owner is Dialog_FileList && box.width<2*box.height) return;
             var rect=DeviceRect(box);
             var center=rect.center;
@@ -142,15 +120,10 @@ namespace Nx.Game
             float dx=x-fromX,dy=y-fromY;
             float halfX=rect.width*640/Screen.width,halfY=rect.height*360/Screen.height;
             if (!firstOnly && Math.Abs(dx)<halfX && Math.Abs(dy)<halfY) { insideButton=true; return; }
-            // Arriving from a different screen often leaves the pointer near
-            // Quit. Enter the main column at the top instead. Use the actual
-            // geometry: menu positions and available saves vary by profile.
             if ((owner is MainTabWindow_Menu or Dialog_SaveFileList_Load or Dialog_ResolutionConfirm ||
                  (pendingScope==null && Current.ProgramState==ProgramState.Entry)) &&
                 box.height>=32 && box.width>=2.5f*box.height && box.width<=UI.screenWidth*.5f) {
                 int py=(int)Math.Round(y),px=(int)Math.Round(x);
-                // A wrapped web link can sit slightly above the command on
-                // the same row. Prefer the left-hand command on that row.
                 if (py<firstY-halfY || (Math.Abs(py-firstY)<=halfY && px<firstX)) {
                     firstX=px;
                     firstY=py;
@@ -174,9 +147,6 @@ namespace Nx.Game
 
         static void NavigateDialogs(bool active,ref SceneSample frame)
         {
-            // Quick access may leave the cursor over Quit. Focus a real
-            // button on the next repaint without clicking it. A deliberate
-            // touch, stick movement or direction always takes precedence.
             var focus=focusOnOpen;
             focusOnOpen=null;
             ref var c=ref frame.Routed.Controls;

@@ -6,8 +6,6 @@ using Mono.Cecil.Cil;
 
 public static partial class GamePatch
 {
-    // No method bodies are replaced. Each entry describes one call site, with
-    // its original stack shape and instruction offset in the pinned IL.
     const string GetName="System.String System.IO.FileSystemInfo::get_Name()";
     const string Adapter="Nx.Game.ColonyFiles";
     static readonly (string type,string method,int count,int offset,string source,string target)[] SaveSites={

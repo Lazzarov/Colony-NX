@@ -4,13 +4,8 @@ using Microsoft.Win32.SafeHandles;
 
 namespace Nx.Game
 {
-    // A view here is always a span over a managed array. Old spans stay valid even if the
-    // thread switches archives or moves to another page. No stream position is shared.
     public static class AssetReads
     {
-        // The original XML loader consumes this span completely before its
-        // finally block closes the stream. No native map or pinned buffer is
-        // needed. Keep the engine's own UTF-8 BOM handling and XML parser.
         public static ReadOnlySpan<byte> ReadXml(Stream source,long offset,long length)
         {
             if (offset!=0 || length<=0 || length>Array.MaxLength)
@@ -46,8 +41,6 @@ namespace Nx.Game
                 prefix=page.Length-within;
                 if (count<=prefix) return page.AsSpan(within,count);
             }
-            // Waylith reads a 30-byte local header immediately before the payload. Keep
-            // that first page so short assets need just one SD request in the common case.
             int bytes=count<=PageBytes ? (int)Math.Min(length-offset,PageBytes) : count;
             byte[] data=GC.AllocateUninitializedArray<byte>(bytes);
             if (prefix!=0) page.AsSpan(page.Length-prefix).CopyTo(data);

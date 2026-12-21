@@ -4,9 +4,6 @@
 namespace {
 nxinput::SwitchPointer controller;
 bool initialized;
-
-// Called on the application thread after libnx startup. Return Plus separately
-// from the pointer state so the caller can decide how to handle the menu.
 int nxReadControls(void* output, int bytes)
 {
     if (!output || (bytes!=sizeof(nxinput::ControlSample) && bytes!=sizeof(nxinput::RoutedSample) &&
@@ -21,8 +18,6 @@ int nxReadControls(void* output, int bytes)
     return menu ? 1 : 0;
 }
 }
-
-// Compose with the host's static P/Invoke resolver. Unknown imports fall through.
 extern "C" void* nxResolveInput(const char* library, const char* entry)
 {
     if (!library || !entry || std::strcmp(library,"NxInput") || std::strcmp(entry,"nxReadControls"))

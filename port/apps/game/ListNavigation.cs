@@ -8,9 +8,6 @@ namespace Nx.Game
 {
     public static partial class GameInput
     {
-        // Keep only the innermost matching pane from the preceding repaint.
-        // Match it again by window, nesting and geometry before applying input.
-        // Never retain an arbitrary reference to the game's Vector2.
         struct Pane
         {
             public WindowStack stack;
@@ -62,7 +59,6 @@ namespace Nx.Game
             if (!probeList || !GUI.enabled || !clip.Contains(listPoint) || outer.width<=0 || outer.height<=0) return;
             float maxX=contents.width-outer.width,maxY=contents.height-outer.height;
             if (!(maxY>0 || (!touchProbe && maxX>0))) return;
-            // Keep the original scrollbars draggable at the right/bottom edges.
             if (touchProbe && (listPoint.x>=box.xMax-18*box.width/outer.width ||
                                (maxX>0 && listPoint.y>=box.yMax-18*box.height/outer.height))) return;
             var stack=Find.WindowStack;
@@ -77,8 +73,6 @@ namespace Nx.Game
             var pane=new Pane { stack=stack,window=owner,box=box,depth=depth,vertical=maxY>0,horizontal=maxX>0 };
             if (hitPane.stack==null || depth>=hitPane.depth) hitPane=pane;
             if (!pane.Same(scrollPane)) return;
-            // Only the scroll offset changes. Verse retains clamping, scrollbar
-            // handling, scaling and the complete row hit-testing path.
             if (pane.vertical && listDelta.y!=0)
                 position.y=Math.Clamp(position.y+listDelta.y*outer.height/box.height,0,maxY);
             if (pane.horizontal && listDelta.x!=0)

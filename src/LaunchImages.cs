@@ -11,8 +11,6 @@ using Mono.Cecil;
 using static ColonyNX.RuntimeBundle;
 
 namespace ColonyNX;
-
-// Both JPEGs are made on the player's PC from verified resources in their own game.
 internal static class LaunchImages
 {
     private static readonly string[] Labels = {
@@ -34,7 +32,6 @@ internal static class LaunchImages
 
     private static void Restore(byte[] rgb, int side)
     {
-        // Limit sharpening to strong edges. Clamp to the neighbourhood to avoid halos.
         var src = (byte[])rgb.Clone();
         int stride = 3 * side;
         for (int y = 2; y < side-2; y++)
@@ -168,9 +165,6 @@ internal static class LaunchImages
                 brush.Color = Color.FromArgb(226,234,240);
             }
         }
-
-        // Font rasterization differs across Windows versions. The host decoder consumes
-        // a fixed-size buffer and stops at JPEG EOI. Only the reserved strip may vary.
         for (int quality=94; quality>=88; quality--)
         {
             var bytes = Jpeg(canvas,quality);

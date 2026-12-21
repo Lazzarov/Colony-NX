@@ -7,8 +7,6 @@ namespace Nx.Game
 {
     public static partial class GameInput
     {
-        // Use the physical keys of Core's default bindings. The original game
-        // still interprets each event in its active map, tool or world view.
         static readonly PhysicalKey[] keys={
             PhysicalKey.KeyW,PhysicalKey.KeyA,PhysicalKey.KeyS,PhysicalKey.KeyD,
             PhysicalKey.Tab,PhysicalKey.Comma,PhysicalKey.Period,PhysicalKey.Space,
@@ -19,10 +17,6 @@ namespace Nx.Game
         static bool connectedLastFrame;
         static OrderChord orders;
         static bool draftDown;
-
-        // A cancelled Waylith pointer still produces a raw mouse-up event.
-        // Disarm only the in-flight map gesture before Verse sees that event.
-        // Never undo a single-cell command already accepted on mouse-down.
         static partial void CancelMapDrag(bool primary,bool context)
         {
             if ((!primary && !context) || Current.ProgramState!=ProgramState.Playing ||
@@ -35,10 +29,6 @@ namespace Nx.Game
             }
             if (context && selector?.gotoController is { Active:true } group) group.Deactivate();
         }
-
-        // Escape can close Architect before the designator sees it. A later
-        // tap on a portrait would then place an order on the tile underneath.
-        // Use the game's current bar layout, including reordered colonists.
         static partial void ReleaseMapTool(bool closeArchitect,float x,float y)
         {
             if (padWindow!=null || Current.ProgramState!=ProgramState.Playing ||
@@ -80,8 +70,6 @@ namespace Nx.Game
                 Current.Game?.CurrentMap==null || UnityEngine.GUIUtility.keyboardControl!=0) return false;
             var stack=Find.WindowStack;
             if (stack==null || stack.AnySearchWidgetFocused) return false;
-            // A queued right click can open a menu before the player picks
-            // an order. Keep the modifier for that choice only.
             var window=DialogScope(stack);
             return window==null || (orders.Shift && window is FloatMenu);
         }
@@ -104,8 +92,6 @@ namespace Nx.Game
                 frame.Routed.Controls.Contacts==0 && CanOpenPanel() && DialogScope(Find.WindowStack)==null);
             if (orders.ColonyPressed && padStore!=null && CanOpenPanel() && DialogScope(Find.WindowStack)==null)
                 OpenPanel();
-            // Activate the game's own draft key once. Verse decides whether
-            // each selected colonist can actually be drafted or released.
             if (orders.DraftPressed && DialogScope(Find.WindowStack)==null && CanDraft()) {
                 input.KeyDown(PhysicalKey.KeyR);
                 draftDown=true;
@@ -128,8 +114,6 @@ namespace Nx.Game
             bool worldEntry=raw!=0 && loaded && !LongEventHandler.AnyEventNowOrWaiting &&
                             Current.ProgramState==ProgramState.Entry && LandingPage(Find.WindowStack);
             if (worldEntry) {
-                // The world camera reads MapDolly (WASD). Q/E and Home/End
-                // are tool rotation and simulation speed on the colony map.
                 var d=frame.Routed.Directions;
                 if ((d&DirectionButtons.Left)!=0) raw|=2;
                 if ((d&DirectionButtons.Right)!=0) raw|=8;
@@ -139,8 +123,6 @@ namespace Nx.Game
                 if ((raw&10)==10) raw&=~10;
                 if ((raw&5)==5) raw&=~5;
             }
-            // Suppressed buttons have to pass through neutral. A press made in
-            // a dialog must not trigger construction or unpause after closing it.
             blockedKeys&=raw;
             if (!connectedLastFrame || !allow || !loaded || !connected ||
                 (!worldEntry && (Current.ProgramState!=ProgramState.Playing || Current.Game==null)) ||

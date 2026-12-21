@@ -6,8 +6,6 @@ namespace Nx.Game
 {
     public static partial class GamePresentation
     {
-        // These scopes are all owned by the game thread. The engine's OnUpdate
-        // includes TickManager, so tick time is a subset, never an extra charge.
         static long updateStart,tickStart,waitStart,captureStart;
         static long thisUpdate,thisTick,thisWait;
         static long epoch,sumUpdate,sumTicks,sumWait,sumCapture;
@@ -19,8 +17,6 @@ namespace Nx.Game
 
         static int currentTick,intervalLimit;
         static MapRates rates;
-        // PrePollEvents is one update earlier. Read both counters at the
-        // frame boundary instead, and reject a map that is being replaced.
         static int TickAtCapture() =>
             Verse.Current.ProgramState==Verse.ProgramState.Playing && !Verse.LongEventHandler.AnyEventNowOrWaiting
                 ? Verse.Find.TickManager?.TicksGame ?? -1 : -1;
@@ -34,9 +30,6 @@ namespace Nx.Game
             ResetInterval();
             Log(FormattableString.Invariant($"NX session frame limit {Limit}"));
         }
-
-        // Change just the sampling generation, preserving the published scene.
-        // The render thread then starts with a fresh presentation interval.
         static void ResetInterval()
         {
             epoch=0;
@@ -104,9 +97,6 @@ namespace Nx.Game
                 $"NX cost speed={intervalSpeed} samples={samples} seconds={seconds:F3} updateMs={Millis(sumUpdate)/samples:F2} ticksMs={Millis(sumTicks)/samples:F2} dequeueMs={Millis(sumWait)/samples:F2} captureMs={Millis(sumCapture)/samples:F2} allocKiB={kb:F1} gc={GC.CollectionCount(0)-gen0}/{GC.CollectionCount(1)-gen1}/{GC.CollectionCount(2)-gen2} gcPauseMs={gcMs:F1}"));
             epoch=0;
         }
-
-        // Presentation thread only. At either supported cap one minute fits
-        // comfortably. If the cap changes, flag overflow instead of truncating.
         static readonly long[] intervals=new long[4096];
         static long previousPresent;
         static void Distribution(string label,int count)

@@ -1,5 +1,3 @@
-// Waylith's audio ABI backed by streaming Vorbis, a stereo mixer and libnx audout.
-// No engine allocator or managed callback runs on the render thread.
 #include <algorithm>
 #include <atomic>
 #include <cmath>
@@ -92,8 +90,6 @@ struct Voice : Path {
     int priority{128},rolloff{};
     Point position{};
     float pan{},nearDistance{1},farDistance{500},doppler{1};
-    // Both endpoints are sampled at the engine's frame boundary. Keeping a
-    // distance per voice includes camera motion even when the source is static.
     float previousDistance{},dopplerScale{1};
     Id spatialFrame{};
     bool haveDistance{};
@@ -150,8 +146,6 @@ struct Mixer {
 #endif
     bool running{};
 };
-// Process lifetime avoids a static destructor reentering the managed heap after CLR shutdown.
-// wa_shutdown joins the only worker and explicitly releases all engine-owned data.
 Mixer& engine() { static auto* value=new Mixer; return *value; }
 using Lock=std::lock_guard<std::mutex>;
 float finite(float f,float fallback=0) { return std::isfinite(f) ? f : fallback; }
@@ -174,8 +168,6 @@ void updateMotion(Voice& v,const Point& listener,Id current) {
     auto elapsed=current-v.spatialFrame;
     float target=1;
     if (v.haveDistance && elapsed>0 && elapsed<=kRate/4 && std::isfinite(distance)) {
-        // Positive radial velocity means recession. Ignore discontinuities such
-        // as a camera teleport and smooth the estimate over roughly 60 ms.
         float velocity=(distance-v.previousDistance)*kRate/float(elapsed);
         constexpr float soundSpeed=343.f;
         if (std::abs(velocity)<soundSpeed) {
@@ -244,8 +236,6 @@ void render(Mixer& s,int16_t* out) {
                     v.trailing=0;
                     ++s.active;
                 } else {
-                    // Finish delay lines in output time, even for clips shorter
-                    // than the first reflection. Never seek past the decoder.
                     v.frame=double(total);
                     if (v.trailing>=v.echo.tailFrames()+v.reverb.tailFrames()) {
                         v.playing=false;
@@ -298,8 +288,6 @@ void* pump(void*) {
             continue;
         }
         const auto ms=armTicksToNs(armGetSystemTick())/1000000;
-        // A sleeping audio thread may never see the inactive sample. Drain the
-        // old service first so the gap cannot trip the one-second stall timer.
         int space=stamp!=previous ? output.poll(false,ms) : 0;
         previous=stamp;
         if (space>=0) space=output.poll(active,ms);
@@ -330,7 +318,6 @@ DWORD WINAPI pump(void*) {
     int16_t pcm[kSamples];
     ULONGLONG next=GetTickCount64();
     while (!s.stop.load()) {
-        // The desktop integration always uses a silent sink. Mix at the console period.
         render(s,pcm);
         next+=20;
         auto now=GetTickCount64();
@@ -452,7 +439,6 @@ Id store(const void* data,size_t n,Info info,bool pcm) try {
     return id;
 } catch (...) { return 0; }
 Id wa_sound_load_memory_stream(const void* data,size_t size,int) {
-    // All compressed sources are owned. The original managed span can be released immediately.
     return store(data,size,inspect(data,size),false);
 }
 Id wa_sound_load_file_stream(const char* path) try {

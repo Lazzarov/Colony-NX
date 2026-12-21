@@ -1,4 +1,3 @@
-// The engine owns its Vulkan instance and swapchain. Only the VI window is borrowed from libnx.
 #include <cstddef>
 #include <cstdint>
 #if defined(__SWITCH__) && !defined(NX_WINDOW_HOST)

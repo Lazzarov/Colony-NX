@@ -8,17 +8,11 @@ namespace Nx.Game
     {
         [DllImport("NxGame",ExactSpelling=true)]
         static extern void nxGameWaitNanos(long nanoseconds);
-
-        // FrameSleep.Sleep checks its absolute deadline again after this call.
-        // Keep sub-millisecond waits and never pass libnx a yield sentinel.
         public static void SleepForFrame(TimeSpan duration)
         {
             long ticks=duration.Ticks;
             if (ticks>0) nxGameWaitNanos(Math.Min(ticks,TimeSpan.TicksPerSecond)*100);
         }
-
-        // Resolve this on the managed entry thread. A first lookup inside the
-        // ImGui reverse P/Invoke allocator cannot propagate an exception safely.
         public static void CheckPageSize()
         {
             int size=Environment.SystemPageSize;
@@ -28,8 +22,6 @@ namespace Nx.Game
 
         public static void ReportUnhandled(UnhandledExceptionEventArgs args)
         {
-            // Write the original failure before the engine queries the driver
-            // for a full crash report. Preserve Waylith's own handler and exit.
             try {
                 Console.Error.WriteLine("NX unhandled exception");
                 Console.Error.WriteLine(args.ExceptionObject);
@@ -44,9 +36,6 @@ namespace Nx.Game
             Console.Error.Flush();
             return 71;
         }
-
-        // The shipping desktop client is Windows x64 only. Keep the original
-        // service decisions when that client is actually available.
         public static bool HasDesktopClient()
         {
             if (OperatingSystem.IsWindows() && RuntimeInformation.ProcessArchitecture==Architecture.X64 &&
@@ -54,10 +43,6 @@ namespace Nx.Game
             Console.Error.WriteLine("NX platform: desktop client unavailable, Steam services remain disconnected");
             return false;
         }
-
-        // Horizon has no Steam client. The game normally turns that state into
-        // a startup message box, which is not useful on the console. Keep the
-        // SteamManager state untouched and suppress only that presentation path.
         public static bool SuppressSteamNotice()
         {
             if (!OperatingSystem.IsWindows()) {

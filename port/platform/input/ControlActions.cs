@@ -3,7 +3,6 @@ using System.Runtime.InteropServices;
 
 namespace Nx.Input
 {
-    // One libnx poll. Fixed-width integers match nxinput::ControlSample.
     [StructLayout(LayoutKind.Sequential)]
     public struct ControlSample
     {
@@ -15,8 +14,6 @@ namespace Nx.Input
             RightX=RightX, RightY=RightY, Contacts=Contacts, Finger=Finger, X=X, Y=Y
         };
     }
-
-    // The game and the shared input router use the same libnx wire layout.
     [Flags]
     public enum DirectionButtons : int { None=0, Left=1, Up=2, Right=4, Down=8 }
 
@@ -38,8 +35,6 @@ namespace Nx.Input
     }
 
     public enum PointerAction { None, Select, DragStart, DragMove, DragEnd, Cancel, Context, Back }
-
-    // One edge or drag update plus independent camera motion in logical screen pixels.
     public struct FrameActions
     {
         public PointerAction Action;
@@ -66,8 +61,6 @@ namespace Nx.Input
             maxX=width-1; maxY=height-1;
             Configure(pointerSpeed,deadZone,panPixelsPerSecond,holdSeconds);
         }
-
-        // Reconfigure in place without re-arming buttons or resetting the cursor.
         public void Configure(float pointerSpeed, float deadZone, float panPixelsPerSecond, float holdSeconds)
         {
             if (!(panPixelsPerSecond>0 && panPixelsPerSecond<=20000) ||
@@ -108,8 +101,6 @@ namespace Nx.Input
                 result.Source=PointerSource.Pad;
                 result.Action=PointerAction.Context;
             }
-
-            // Consume a long press through the same neutral-contact latch as cancellation.
             if (pointer.Owner==PointerSource.Touch && !pointer.Dragging) {
                 held = pointer.Pressed ? 0 : held+dt;
                 if (held>=holdTime) {
@@ -161,8 +152,6 @@ namespace Nx.Input
             float x=sample.RightX/32768f, y=sample.RightY/32768f;
             return x*x+y*y>stickDeadZone*stickDeadZone;
         }
-
-        // Track the physical deflection even while a touch suppresses camera output.
         internal bool CameraHeld(in ControlSample sample) =>
             PanHeld(sample) || (sample.Connected!=0 && (sample.ZoomIn!=0 || sample.ZoomOut!=0));
 

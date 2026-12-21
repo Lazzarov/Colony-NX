@@ -30,8 +30,6 @@ public static partial class GamePatch
 
     static void FrameSleep(ModuleDefinition a,string output)
     {
-        // Keep the original deadline, profiler and adaptive spin margin. Only
-        // change the final fallback for platforms without a desktop timer.
         using var platform=ModuleDefinition.ReadModule(Path.Combine(Path.GetDirectoryName(output),"Nx.Game.dll"));
         var target=Method(platform,"Nx.Game.PlatformServices","SleepForFrame","System.Void",1);
         var sleep=Method(a,"Waylith.PlatformSpecific.FrameSleep","SleepNative","System.Void",1);
@@ -85,9 +83,6 @@ public static partial class GamePatch
 
     static void HorizonLifetime(ModuleDefinition a,string output)
     {
-        // The application thread already drives Waylith's normal shutdown via
-        // appletMainLoop -> GameInput.Pump -> IPlatform.RequestExit. Horizon has
-        // no terminal Ctrl+C signal, even when System.Console has redirected I/O.
         const string type="Waylith.Diagnostics.ProcessLifetime";
         foreach (var (name,prefix,offset,count) in new[]{("Hook","add_",12,20),("Dispose","remove_",28,48)}) {
             var m=Method(a,type,name,"System.Void");
@@ -140,8 +135,6 @@ public static partial class GamePatch
             ops.Count==18 && ops[15].Offset==42 && ops[15].Operand as string=="Unsupported platform" &&
             ops[16].Operand is MethodReference ctor && ctor.DeclaringType.FullName=="System.PlatformNotSupportedException" &&
             ops[17].OpCode==OpCodes.Throw && current.FieldType.FullName==family.FullName,"BRUTAL platform family ABI");
-        // libnx and the host replay both select this family. Leave all three desktop comparisons
-        // distinct and false. In particular, never select Linux-specific timers or /proc.
         family.Fields.Add(new FieldDefinition("Horizon",values[0].Attributes,family){Constant=3});
         var il=NewBody(init);
         il.Emit(OpCodes.Ldc_I4_3);
@@ -151,8 +144,6 @@ public static partial class GamePatch
 
     static void ReturnToHost(MethodDefinition main)
     {
-        // A process exit inside Main skips the embedding host's shutdown and
-        // the launcher return path. Pass Run's original status back verbatim.
         var ops=main.Body.Instructions;
         var run=ops.Single(i=>i.Offset==630);
         var copy=run.Next;
@@ -187,8 +178,6 @@ public static partial class GamePatch
               code[0].Operand is MethodReference service &&
               service.FullName=="System.Void Verse.Steam.SteamManager::ShutdownSteam()",
               "Unexpected shutdown callback");
-        // Both existing leave targets and the exclusive catch boundary must
-        // point at the new call. Keep the original callback and exception path.
         ret.OpCode=OpCodes.Call;
         ret.Operand=a.ImportReference(close);
         body.GetILProcessor().Emit(OpCodes.Ret);
@@ -196,8 +185,6 @@ public static partial class GamePatch
 
     static void GuardEntry(ModuleDefinition a,string output)
     {
-        // Let an ordinary managed startup exception return to the embedding host so
-        // it can flush the device logs. No retry, synthesized success or native fault handler.
         using var platform=ModuleDefinition.ReadModule(Path.Combine(Path.GetDirectoryName(output),"Nx.Game.dll"));
         var report=Method(platform,"Nx.Game.PlatformServices","ReportFailure","System.Int32",1);
         var original=a.EntryPoint;
@@ -237,9 +224,6 @@ public static partial class GamePatch
 
     static void PlatformServices(ModuleDefinition a,string output)
     {
-        // The shipping desktop-only loader requests application exit when the client DLL
-        // does not exist. Do not initialize a desktop service on a target without that SDK.
-        // Leave the initialized flag and API responses untouched.
         var init=Method(a,"Verse.Steam.SteamManager","InitIfNeeded","System.Void");
         var code=init.Body.Instructions;
         Check(init.IsStatic && code.Count==49 && init.Body.ExceptionHandlers.Count==1 &&
@@ -260,8 +244,6 @@ public static partial class GamePatch
 
     static void OmitDesktopSteamHooks(ModuleDefinition a)
     {
-        // The optional Vulkan fallback registers both a Steam beta probe and
-        // an installer. Waylith accepts null when the platform has neither.
         var fallback=a.EntryPoint.Body.Instructions.Single(i=>i.Offset==524);
         Check(fallback.OpCode==OpCodes.Call && fallback.Operand is MethodReference get &&
               get.FullName==SteamFallback && fallback.Next.OpCode==OpCodes.Callvirt &&
@@ -270,8 +252,6 @@ public static partial class GamePatch
               "Unexpected desktop Vulkan fallback");
         fallback.OpCode=OpCodes.Ldnull;
         fallback.Operand=null;
-
-        // Consume the same application argument without starting the X11 overlay.
         var boot=Method(a,"RimWorldWaylith.Bootstrap","Initialize","System.Void",1);
         var overlay=boot.Body.Instructions.Single(i=>i.Offset==499);
         Check(overlay.OpCode==OpCodes.Call && overlay.Operand is MethodReference start &&
@@ -304,9 +284,6 @@ public static partial class GamePatch
 
     static void PlatformSteamNotice(ModuleDefinition a,string output)
     {
-        // UIRoot_Entry creates the stock SteamClientMissing message after the
-        // menu has been initialized. Replace only this presentation predicate.
-        // SteamManager.Initialized itself remains false on Horizon.
         using var platform=ModuleDefinition.ReadModule(Path.Combine(Path.GetDirectoryName(output),"Nx.Game.dll"));
         var suppress=Method(platform,"Nx.Game.PlatformServices","SuppressSteamNotice","System.Boolean");
         var init=Method(a,"Verse.UIRoot_Entry","Init","System.Void");
@@ -332,8 +309,6 @@ public static partial class GamePatch
 
     static void PlatformWindow(ModuleDefinition a)
     {
-        // Select the real-time event manager with virtual monitors. Only its OS surface
-        // changes. The engine's explicit headless option remains separate and unchanged.
         var opts=Method(a,"Waylith.EngineApplication","CreatePlatformOptions","Waylith.Windowing.PlatformOptions");
         var code=opts.Body.Instructions;
         Check(code.Count==57 && code[4].Operand is MethodReference h && h.Name=="get_Headless" &&
@@ -376,8 +351,6 @@ public static partial class GamePatch
 
     static void StaticVulkan(ModuleDefinition a,string output)
     {
-        // The global commands remain normal imports, resolved by the embedding host.
-        // Instance and device command tables still come from BRUTAL's original loader.
         const string type="Brutal.VulkanApi.Vulkan";
         var init=Method(a,type,".cctor","System.Void");
         var code=init.Body.Instructions;

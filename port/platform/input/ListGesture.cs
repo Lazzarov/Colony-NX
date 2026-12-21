@@ -2,9 +2,6 @@ using System;
 
 namespace Nx.Input
 {
-    // A scroll can take ownership only at the start of a vertical swipe.
-    // Once captured, a change of window or loss of the target must not
-    // turn the remainder of the contact into a click on the next screen.
     internal struct ListGesture
     {
         bool swiping,detached;
@@ -34,9 +31,6 @@ namespace Nx.Input
             return detached ? 0 : dy;
         }
     }
-
-    // At most one repaint is needed to find the list under the pointer.
-    // Do not hand a held stick to another list, or back to the world.
     internal enum AxisRoute { Neutral, Probe, Camera, Scroll, Blocked }
 
     internal struct ListAxis
@@ -56,9 +50,6 @@ namespace Nx.Input
             };
         }
     }
-
-    // Repeat a single direction only in the dialog in which it was pressed.
-    // A long frame produces one step, never a burst of queued inputs.
     internal struct DialogRepeat
     {
         DirectionButtons button;

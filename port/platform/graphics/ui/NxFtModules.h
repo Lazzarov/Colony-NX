@@ -1,5 +1,3 @@
-// FreeType includes this file more than once, with different FT_USE_MODULE definitions.
-// TrueType and CFF outlines, SFNT tables, native and automatic hinting, grayscale raster.
 FT_USE_MODULE(FT_Module_Class, autofit_module_class)
 FT_USE_MODULE(FT_Driver_ClassRec, tt_driver_class)
 FT_USE_MODULE(FT_Driver_ClassRec, cff_driver_class)

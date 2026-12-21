@@ -1,7 +1,5 @@
 namespace Nx.Game
 {
-    // One game-thread sample with the same endpoints for ticks and
-    // successful presentations. Store only normal-speed play on this map.
     internal readonly struct PlayRates
     {
         internal readonly double Fps,Tps,TickMs,WaitMs;

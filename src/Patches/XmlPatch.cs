@@ -11,9 +11,6 @@ public static partial class GamePatch
         m.DeclaringType.FullName=="Verse.LoadableXmlAsset" && m.IsConstructor && !m.IsStatic &&
         m.Parameters.Count==2 && m.Parameters[0].ParameterType.FullName=="System.IO.FileInfo" &&
         m.Parameters[1].ParameterType.FullName=="Verse.ModContentPack";
-
-    // Same instruction widths and stack depths. The original finally already
-    // calls IDisposable.Dispose, so it closes the FileStream on every path.
     static bool XmlCall(Instruction original,Instruction changed)
     {
         if (original.Offset!=changed.Offset || original.Operand is not MethodReference old ||

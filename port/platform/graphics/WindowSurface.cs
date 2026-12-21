@@ -3,8 +3,6 @@ using System.Runtime.InteropServices;
 
 namespace Nx.Graphics
 {
-    // One foreground owner. The supplied instance must outlive the surface. Its device and any
-    // swapchains must be drained and detached by their owner before the surface is disposed.
     public sealed unsafe class WindowSurface : IDisposable
     {
         [StructLayout(LayoutKind.Sequential)]
@@ -34,9 +32,6 @@ namespace Nx.Graphics
                     PlatformExtension!=(headless?"VK_EXT_headless_surface":"VK_NN_vi_surface"))
                     throw new InvalidOperationException("Unexpected platform extensions");
             }
-
-            // Do not infer enabled extensions from enumeration. The caller passes the names it
-            // actually supplied at instance creation. A loader error is returned without translation.
             public int Attach(nint lookup,nint instance,ReadOnlySpan<string> enabled,out WindowSurface surface)
             {
                 surface=null;
@@ -82,9 +77,6 @@ namespace Nx.Graphics
                 return surface;
             }
         }
-
-        // A renderer that uses its own Vulkan destruction path can take the handle once.
-        // On return the managed owner can no longer begin frames or destroy the surface.
         internal ulong TransferOwnership()
         {
             ulong handle=Handle;
@@ -133,7 +125,6 @@ namespace Nx.Graphics
             {
                 if (owner==null) return;
                 owner.CheckOwner();
-                // A stale copy of a value-type scope must not close a later frame.
                 if (owner.active==id) owner.active=0;
             }
         }

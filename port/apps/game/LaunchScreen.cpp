@@ -21,9 +21,6 @@ bool opened,attempted;
 constexpr unsigned track=264;
 unsigned completed;
 u64 lastDraw;
-
-// Keep the warm-up image entirely optional. No game state, disk reads, text
-// libraries or callbacks into CoreCLR are required for an early error message.
 void open() noexcept {
     attempted=true;
     auto decode=reinterpret_cast<Decode>(nxImageResolve("stb","stbi_load_from_memory"));
@@ -44,7 +41,6 @@ void open() noexcept {
 }
 
 void close() noexcept {
-    // Do not reopen after Waylith has taken ownership of the VI window.
     attempted=true;
     if (opened) framebufferClose(&screen);
     opened=false;

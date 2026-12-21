@@ -1,4 +1,3 @@
-// Keep the allocator implementation separate from its consumers. Both use the same dynamic dispatch profile.
 #if defined(_WIN32)
 #define NOMINMAX
 #define WIN32_LEAN_AND_MEAN

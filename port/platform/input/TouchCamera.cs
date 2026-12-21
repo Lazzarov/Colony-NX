@@ -2,8 +2,6 @@ using System;
 
 namespace Nx.Input
 {
-    // One gesture owns the contacts until both fingers are lifted. The OS may
-    // change their order from one poll to the next without changing their IDs.
     internal struct TouchCamera
     {
         internal enum Mode { Idle, Pending, Pan, Zoom, Blocked }
@@ -47,7 +45,6 @@ namespace Nx.Input
                     State=Mode.Pan;
                 else if (spread>=Math.Min(8,startSpan*.125f)) {
                     State=Mode.Zoom;
-                    // Include the small changes hidden while deciding which gesture won.
                     a.ZoomFactor=Math.Clamp(span/startSpan,.5f,2f);
                 }
             }

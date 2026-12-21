@@ -6,10 +6,8 @@ using Waylith.Windowing;
 
 namespace Nx.Game
 {
-    // One instance of the real game's window handler. All events are delivered on its main thread.
     public static partial class GameInput
     {
-        // Only implemented in a desktop build explicitly prepared for a save round-trip.
         static partial void ObserveColony(bool loaded);
         static partial void DesktopStep(IWindow window,bool loaded,ref SceneSample frame);
         static partial void ShowCursor(int x,int y,bool visible,bool pressed);
@@ -39,9 +37,6 @@ namespace Nx.Game
         static extern int nxReadControls(out SceneSample sample,int size);
         [DllImport("NxGame",ExactSpelling=true)]
         static extern int nxGameState();
-
-        // Optional host-only replay. No operating-system mouse or desktop automation, no knowledge
-        // of a dialog or a menu. The controller and this single contact use the same event path.
         static bool Contact(bool loaded,out ControlSample sample)
         {
             sample=default;
@@ -62,11 +57,6 @@ namespace Nx.Game
         static int resumeSamples;
         static float pinch;
         static partial void Gameplay(IInputInjector input,in SceneSample frame,bool loaded,bool allow);
-
-        // Waylith samples its clock before PrePollEvents. A suspension may have
-        // happened either before that sample or inside appletMainLoop/swkbd.
-        // Bound both possibly affected deltas by real time back in foreground.
-        // Do not cap ordinary slow frames or change the game's tick rate.
         public static float ActiveFrameSeconds(float seconds)
         {
             if (resumeSamples==0) return seconds;
@@ -121,10 +111,6 @@ namespace Nx.Game
                 currentWindow=window;
                 if (window!=null) {
                     Console.WriteLine($"NX managed budget {GC.GetGCMemoryInfo().TotalAvailableMemoryBytes} processors {Environment.ProcessorCount}");
-                    // -NoWindow hides the virtual monitor as well. A hidden
-                    // Offscreen window rejects focus and drops keyboard input.
-                    // The VI surface and the separate hidden Win32 HWND remain
-                    // in the renderer's ownership.
                     if (window.Platform.Backend==Backend.Offscreen && !window.IsVisible)
                         window.Show();
                 }
@@ -191,18 +177,10 @@ namespace Nx.Game
                 if (current) input.PressButton(window,button);
                 else input.ReleaseButton(window,button);
             }
-
-            // Defer touch-down until the gesture is known. A long press or a
-            // two-finger pinch must not select or place something underneath it.
             bool touch=actions.Source==PointerSource.Touch;
-            // Context holds use the right button directly and never own
-            // VirtualPointer. Consume B here before it releases the group
-            // order or reaches Escape and clears the selected colonists.
             bool cancelContext=right && !rightFromTouch && sample.Cancel!=0;
             bool cancel=cancelContext || actions.Action==PointerAction.Cancel ||
                         (lostPad && ((right && !rightFromTouch) || (left && !touch)));
-            // A long press sends a single right click. The same finger is still
-            // down on the next poll and must not cancel its own button release.
             if ((cancel || (right && !rightFromTouch && sample.Contacts!=0)) && (left || right || middle)) {
                 CancelMapDrag(left,right);
                 input.CancelPointer(window,PointerKind.Mouse,PointerId.Mouse);
@@ -210,8 +188,6 @@ namespace Nx.Game
                 lastX=lastY=-1;
             }
             bool pair=sample.Contacts==2;
-            // End the drag at its last midpoint. Returning to a single contact
-            // first would feed a spurious last motion into Verse's inertia.
             if (middle && !pan) {
                 if (touch && actions.Action==PointerAction.DragEnd) Move(actions.X,actions.Y);
                 if (abortPan || sample.Cancel!=0) {
@@ -225,9 +201,6 @@ namespace Nx.Game
                 Button(PointerButton.Middle,ref middle,true);
             }
             if (touch && actions.Action==PointerAction.DragStart) {
-                // Verse samples the final mouse position of a poll when it
-                // starts a designation. Give it one poll at the true anchor.
-                // The next sample carries the latest position, even on lift.
                 Move(actions.AnchorX,actions.AnchorY);
                 if (!pan) Button(PointerButton.Left,ref left,true);
             } else Move(pair ? (int)actions.FocusX : actions.X,pair ? (int)actions.FocusY : actions.Y);

@@ -6,8 +6,6 @@ using Verse;
 
 namespace Nx.Game
 {
-    // Keep the content and .rws suffix native to RimWorld. Only the filename
-    // component has to cross the SD filesystem's restricted character set.
     public static partial class ColonyFiles
     {
         static partial void SelectProfile(ref string folder);
@@ -40,7 +38,6 @@ namespace Nx.Game
             if (item is not FileInfo info || !file.EndsWith(Extension,StringComparison.OrdinalIgnoreCase) ||
                 !string.Equals(info.DirectoryName,initialized,StringComparison.Ordinal)) return file;
             string stem=file[..^Extension.Length];
-            // Avoid decoding a plain ASCII filename that happens to look like hex.
             if (!MappedName.TryDecode(stem,out string title) ||
                 !string.Equals(stem,Encode(title),StringComparison.OrdinalIgnoreCase)) return file;
             return title+file[^Extension.Length..];
@@ -77,8 +74,6 @@ namespace Nx.Game
             if (!data[..8].SequenceEqual("NXRWS001"u8)) return;
             long prior=BinaryPrimitives.ReadInt64LittleEndian(data[8..]);
             if (!File.Exists(path)) {
-                // Only an interrupted write may restore an old file. A deliberate
-                // in-game deletion with a surviving .old must remain deleted.
                 string old=path+".old";
                 if (prior<=0 || !File.Exists(old) || new FileInfo(old).Length!=prior) return;
                 File.Move(old,path,false);
@@ -97,8 +92,6 @@ namespace Nx.Game
                 string marker=path+Pending;
                 if (File.Exists(marker)) throw new IOException("Unresolved interrupted colony write");
                 if (!File.Exists(path)) {
-                    // SafeSaver writes a first save directly. Keep that first
-                    // generation outside the load list until serialization finishes.
                     string creating=path+".nx-"+Guid.NewGuid().ToString("N")[..12];
                     if (File.Exists(creating)) throw new IOException("Occupied colony staging file");
                     SafeSaver.Save(creating,document,serialize,leaveOld);
@@ -117,8 +110,6 @@ namespace Nx.Game
                     stream.Flush(true);
                 }
                 File.Move(pending,marker,false);
-                // Keep SafeSaver's own swap, retries, rollback and error dialog.
-                // Its leaveOldFile option retains the last complete generation.
                 SafeSaver.Save(path,document,serialize,true);
                 if (new FileInfo(path).Length<=0 || new FileInfo(path+".old").Length!=length)
                     throw new IOException("Colony replacement did not preserve the previous file");

@@ -1,7 +1,5 @@
 #pragma once
 #include <switch.h>
-
-// This request belongs to this foreground application. Never change system settings.
 class UsbForeground {
     u64 start=armGetSystemTick();
     bool active=false;

@@ -1,7 +1,5 @@
 namespace Nx.Input
 {
-    // One bit per physical button, in ControlProfile order. Keep the existing
-    // native ABI: touch coordinates and both axes bypass the digital mapping.
     internal static class GamepadButtons
     {
         internal static int Read(in SceneSample frame)

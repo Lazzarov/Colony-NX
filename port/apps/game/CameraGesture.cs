@@ -10,9 +10,6 @@ namespace Nx.Game
         static TouchCamera cameraTouch;
         static int gestureMap;
         static bool gestureWorld,worldDrag;
-
-        // The landing page itself is a dialog with zero bounds. It deliberately
-        // leaves the globe interactive. A popup above it still owns the input.
         static bool LandingPage(WindowStack stack) =>
             Current.ProgramState==ProgramState.Entry && stack!=null &&
             DialogScope(stack) is RimWorld.Page_SelectStartingSite &&
@@ -40,8 +37,6 @@ namespace Nx.Game
                 gestureWorld=world;
             }
             if (world!=gestureWorld || id!=gestureMap) return false;
-            // Once the map owns this pair, sliding across a HUD element must
-            // not terminate the drag. Modal and scene checks still run above.
             if (cameraTouch.State is TouchCamera.Mode.Pan or TouchCamera.Mode.Zoom) return true;
             return Uncovered(stack,a.FocusX,a.FocusY) && Uncovered(stack,c.X,c.Y) &&
                    Uncovered(stack,c.SecondX,c.SecondY);
@@ -52,8 +47,6 @@ namespace Nx.Game
         {
             if (sample.Contacts!=1 || !actions.PrimaryHeld) worldDrag=false;
             if (sample.Contacts<2 && cameraTouch.State==TouchCamera.Mode.Idle) {
-                // Claim once at the original contact. A stationary sample in
-                // the middle of a drag has no action and must not press Left.
                 if (actions.Source==PointerSource.Touch && actions.Action==PointerAction.DragStart)
                     worldDrag=CanMoveMap(sample,actions,loaded);
                 pan=worldDrag;

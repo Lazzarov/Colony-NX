@@ -125,13 +125,10 @@ internal sealed class PackageBuilder(bool russian, IProgress<BuildProgress> prog
             if (item.Kind == "runtime") continue;
             Report(Step.Checking,1+24*seen++/1493);
             using var source = OpenVerifiedInput(game,item.Original,item.SourceSize,item.SourceHash);
-            // Isolate Cecil resolution from all unselected files, including mods.
             if (!item.Name.EndsWith(".dll",StringComparison.Ordinal)) continue;
             using var target = new FileStream(Path.Combine(inputs,item.Name),FileMode.CreateNew,FileAccess.Write);
             Copy(source,target);
         }
-        // A self-contained, single-file Windows runtime has no framework DLLs
-        // on disk. Resolve attribute types against the target runtime instead.
         foreach (var item in bundle.Files.Where(f => f.Kind == "runtime" && f.Name != "Nx.Game.dll"))
         {
             using var source = bundle.Open("managed/"+item.Name);

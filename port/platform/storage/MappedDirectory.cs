@@ -5,7 +5,6 @@ using System.Text;
 
 namespace Nx.Storage
 {
-    // One component at a time. This format is shared with probes/g2fs/leaf.h.
     public static class MappedName
     {
         public const int MaxBytes = 125;
@@ -94,8 +93,6 @@ namespace Nx.Storage
             catch (DecoderFallbackException) { return false; }
         }
     }
-
-    // Only for application-owned files. The caller supplies the trusted base directory.
     public sealed class MappedDirectory
     {
         private readonly string root;
@@ -114,7 +111,6 @@ namespace Nx.Storage
             string path = Path.Combine(root, leaf);
             if (leaf.StartsWith("nx2-", StringComparison.Ordinal))
             {
-                // Older test builds used hex all the way to 125 bytes. Never migrate on read.
                 string legacy = Path.Combine(root, "nx1-" + Convert.ToHexStringLower(Encoding.UTF8.GetBytes(name)));
                 if (File.Exists(legacy))
                 {

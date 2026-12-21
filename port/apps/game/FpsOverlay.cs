@@ -5,8 +5,6 @@ using Verse;
 
 namespace Nx.Game
 {
-    // The counter is deliberately a paint-only window. It never owns focus,
-    // pauses the game, or adds an input target over the map.
     static class FpsOverlay
     {
         static string settingsPath;
@@ -46,9 +44,6 @@ namespace Nx.Game
             } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException ||
                                         e is NotSupportedException) { return false; }
         }
-
-        // Entering a colony and returning to the main menu replace the window
-        // stack. Attach the counter to the active one after either transition.
         internal static void SyncWindow()
         {
             if (!enabled && window==null) return;
@@ -95,11 +90,7 @@ namespace Nx.Game
                 var oldAnchor=Text.Anchor;
                 var oldColor=GUI.color;
                 try {
-                    // Keep the version stamp and the landing site's terrain
-                    // panel readable, including at the largest UI scale.
                     bool world=RimWorld.Planet.WorldRendererUtility.WorldSelected;
-                    // The resource list occupies x=2..126. The portrait bar
-                    // reserves 260 logical pixels on either side at all scales.
                     var box=world ? new Rect((UI.screenWidth-94)/2,36,94,28) :
                         Current.ProgramState==ProgramState.Entry ? new Rect(8,52,94,28) :
                         new Rect(144,8,94,28);

@@ -18,9 +18,6 @@ public static partial class GamePatch
     const string KeyName="System.String Verse.GenText::ToStringReadable(UnityEngine.KeyCode)";
     const string BindingName="System.String Verse.KeyBindingDef::get_MainKeyLabel()";
     const string DrawLabel="System.Void Verse.Widgets::Label(UnityEngine.Rect,System.String)";
-
-    // Replace only the label producer. Each replacement consumes the same
-    // stack argument and has the same instruction length as the original.
     static readonly (string type,string method,int args,string result,int count,int offset,string field)[] LabelSites={
         ("Verse.Command","GizmoOnGUIInt",2,"Verse.GizmoResult",387,447,null),
         ("Verse.DesignatorUtility/<>c__DisplayClass9_0","<GUIDoRotationControls>b__0",0,"System.Void",86,116,"Designator_RotateLeft"),
@@ -103,9 +100,6 @@ public static partial class GamePatch
         il=layout.Body.GetILProcessor();
         il.InsertBefore(last,il.Create(OpCodes.Ldarg_0));
         il.InsertBefore(last,il.Create(OpCodes.Call,a.ImportReference(fit)));
-
-        // Keep every original branch, including early exits, pointed at the
-        // same instruction. The single return becomes the stop observation.
         var tick=Method(a,"Verse.TickManager","TickManagerUpdate","System.Void");
         var begin=Method(platform,ClockOwner,"BeginTicks","System.Void");
         var end=Method(platform,ClockOwner,"EndTicks","System.Void");
@@ -139,11 +133,9 @@ public static partial class GamePatch
                   scope.Next.Operand is MethodReference s && s.Name=="Scope" &&
                   call.Operand is MethodReference body && body.DeclaringType.FullName==type && body.Name==method &&
                   begin.IsPublic && begin.IsStatic && end.IsPublic && end.IsStatic,"Frame timing "+label);
-            // Branches targeting the existing label must run the same marker.
             il.InsertAfter(scope,il.Create(OpCodes.Call,a.ImportReference(begin)));
             il.InsertAfter(call,il.Create(OpCodes.Call,a.ImportReference(end)));
         }
-        // Reject a new displacement that no longer fits a short branch.
         int position=0;
         foreach (var op in code) { op.Offset=position; position+=op.GetSize(); }
         foreach (var op in code.Where(i=>i.OpCode.OperandType==OperandType.ShortInlineBrTarget)) {
