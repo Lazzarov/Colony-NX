@@ -1,0 +1,34 @@
+[
+  {
+    "Version": "1.7.5041 rev1065",
+    "AssemblyVersion": "1.7.5041.1065",
+    "ExecutableSha256": "4eadac99008fcbc6124da269a1e925f499e9de8439aa0485615dd0e4c8537471",
+    "ExecutableSize": 297472,
+    "AssemblySha256": "17cf930fd64192ab1b6ab8d5ec990ac10622ce73a7e9995e83be4150a2824978",
+    "PortBuild": "1cd007f-20261222T081251Z-game",
+    "SourceFiles": 1474,
+    "MethodCount": 90692,
+    "PackageBytes": 454325347,
+    "IconOffset": 28774456,
+    "SplashOffset": 16744656,
+    "SplashCapacity": 285015,
+    "TitleWidth": 1032,
+    "TitleHeight": 146
+  },
+  {
+    "Version": "1.7.5021 rev1365",
+    "AssemblyVersion": "1.7.5021.1365",
+    "ExecutableSha256": "05408d85f2650134eef5d9dda1dbd5567199960046b12e9b3a542c90800e1fc3",
+    "ExecutableSize": 208384,
+    "AssemblySha256": "fba883be5f2441f0b6a173194aeefc3f908c3a0da254070703a85299e56e4b76",
+    "PortBuild": "4ad1493-20261222T063810Z-game",
+    "SourceFiles": 1493,
+    "MethodCount": 90656,
+    "PackageBytes": 466770352,
+    "IconOffset": 28786744,
+    "SplashOffset": 16746944,
+    "SplashCapacity": 293491,
+    "TitleWidth": 516,
+    "TitleHeight": 73
+  }
+]

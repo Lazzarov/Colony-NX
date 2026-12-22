@@ -71,7 +71,7 @@ public sealed partial class UpdatesWindow : Window
         BuilderVersion.Text = ReleaseInfo.Version;
         PortLabel.Text = T("Switch port", "Порт для Switch");
         PortVersion.Text = ReleaseInfo.PortVersion;
-        GameVersion.Text = SupportedGame.Version;
+        GameVersion.Text = SupportedGame.ShortVersions;
         ChannelLabel.Text = T("Release channel", "Канал обновлений");
         Channel.ItemsSource = new[] { T("Stable", "Стабильный"), T("Stable and beta", "Стабильный и бета") };
         Channel.SelectedIndex = profile.UpdateChannel == "beta" ? 1 : 0;

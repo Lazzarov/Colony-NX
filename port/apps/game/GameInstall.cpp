@@ -7,6 +7,7 @@
 #include <cerrno>
 #include <fcntl.h>
 #include <memory>
+#include <new>
 #include <string>
 #include <sys/stat.h>
 #include <sys/statvfs.h>
@@ -19,18 +20,14 @@
 #include "game_files.h"
 #include "UserProfile.h"
 #include "LaunchScreen.h"
-#ifdef NX_BRIDGE_PACKS
-#include "BridgePacks.h"
-#endif
-#ifdef NX_PORTBRIDGE
-#include <portbridge.h>
-#endif
+#include "InstalledSizes.h"
 
 int nxlink=0;
 extern "C" FILE* nxGameProbe();
 namespace {
 using std::string;
 using namespace install;
+using nxinstall::library;
 constexpr auto root="sdmc:" NX_PATH "/";
 constexpr size_t limit=64u<<20;
 constexpr unsigned partCount=sizeof(parts)/sizeof(parts[0]);
@@ -97,18 +94,62 @@ bool hashMatches(const string& path,unsigned bytes,const char* expected,unsigned
     sha256ContextGetHash(&sha,sum);
     return hex(sum,sizeof(sum))==expected;
 }
-bool verify(const string& path,unsigned bytes,const char* expected,bool full=true) {
+bool verify(const string& path,unsigned bytes,const char* expected,bool full=true,unsigned char* scratch=nullptr) {
     struct stat s{};
     if (stat(path.c_str(),&s) || !S_ISREG(s.st_mode) || s.st_size!=bytes) return false;
     if (!full) return true;
+    if (scratch) return hashMatches(path,bytes,expected,scratch);
     auto buffer=std::make_unique<unsigned char[]>(128u*1024);
     return hashMatches(path,bytes,expected,buffer.get());
 }
 
-bool library(const char* path) {
-    const size_t n=std::strlen(path);
-    return n>=4 && !std::strcmp(path+n-4,".dll");
-}
+struct DirectoryReader {
+    static constexpr unsigned batch=32;
+    FsFileSystem* fs=fsdevGetDeviceFileSystem("sdmc");
+    std::unique_ptr<FsDirectoryEntry[]> entries{new(std::nothrow) FsDirectoryEntry[batch]};
+    unsigned directories{},reads{};
+
+    template<class Record>
+    bool operator()(std::string_view parent,size_t expected,Record record) {
+        if (!fs || !entries) return false;
+        string path=NX_PATH "/";
+        path.append(parent);
+        FsDir dir{};
+        if (R_FAILED(fsFsOpenDirectory(fs,path.c_str(),FsDirOpenMode_ReadFiles,&dir))) return false;
+        ++directories;
+        bool ok=false;
+        for (size_t seen=0;seen<expected+128;) {
+            s64 count=0;
+            ++reads;
+            if (R_FAILED(fsDirRead(&dir,&count,batch,entries.get())) || count<0 || count>batch) break;
+            if (!count) { ok=true; break; }
+            seen+=static_cast<size_t>(count);
+            for (s64 i=0;i<count;++i) {
+                const auto& item=entries[i];
+                if (item.type!=FsDirEntryType_File) continue;
+                size_t length=strnlen(item.name,sizeof(item.name));
+                if (length && length<sizeof(item.name) &&
+                    record(std::string_view(item.name,length),item.file_size)) { ok=true; break; }
+            }
+            if (ok) break;
+        }
+        fsDirClose(&dir);
+        return ok;
+    }
+};
+
+struct InstalledFiles {
+    DirectoryReader reader;
+    nxinstall::InstalledSizes<fileCount> sizes;
+    u64 started=armGetSystemTick();
+    bool present(unsigned index) { return sizes.contains(files,index,reader); }
+    void report() const {
+        const auto ms=armTicksToNs(armGetSystemTick()-started)/1000000ULL;
+        if (auto* log=nxGameProbe())
+            std::fprintf(log,"NX install checks ms=%llu directories=%u batches=%u matched=%zu\n",
+                         ms,reader.directories,reader.reads,sizes.hits());
+    }
+};
 
 bool serve(const string& path,bool incoming) {
     if (path.empty()) return false;
@@ -256,131 +297,18 @@ bool receiveContent() {
 #endif
 }
 
-#ifdef NX_PORTBRIDGE
-template<class Copy>
-bool seedBridgeFile(const File& spec,unsigned char* buffer,bool full,Copy copy) {
-    const string final=string(root)+spec.path;
-    struct stat existing{};
-    if (!stat(final.c_str(),&existing))
-        return S_ISREG(existing.st_mode) && existing.st_size==spec.bytes &&
-               (!full || hashMatches(final,spec.bytes,spec.sha,buffer));
-    if (errno!=ENOENT) return false;
-    for (auto k=final.find('/',std::strlen(root));k!=string::npos;k=final.find('/',k+1))
-        if (!directory(final.substr(0,k))) return false;
-    const string pending=final+".pb-part";
-    if (!absent(pending) && unlink(pending.c_str())) return false;
-    auto output=createNew(pending);
-    return output && copy(output.get()) && !fclose(output.release()) &&
-           hashMatches(pending,spec.bytes,spec.sha,buffer) &&
-           absent(final) && !rename(pending.c_str(),final.c_str());
-}
-
-bool bridgeProgress(u64 done,u64 total) {
-    nxlaunch::files(done,total);
-    pb_progress();
-    return !pb_should_stop() && appletMainLoop();
-}
-
-bool copyBase(const File& spec,FILE* output,unsigned char* buffer,u64 done,u64 total) {
-#ifdef NX_PORTBRIDGE
-    const string source=string(pb_data_dir())+"client" NX_GAME_VARIANT "/"+spec.path;
-#else
-    const string source=string("sdmc:" NX_REUSE)+spec.path;
-#endif
-    if (!verify(source,spec.bytes,spec.sha,false)) return false;
-    FilePtr src(fopen(source.c_str(),"rb"),&fclose);
-    if (!src) return false;
-    for (unsigned left=spec.bytes;left;) {
-        unsigned count=std::min(left,128u*1024);
-        if (fread(buffer,1,count,src.get())!=count || fwrite(buffer,1,count,output)!=count) return false;
-        left-=count;
-        const unsigned copied=spec.bytes-left;
-        if (copied/(4u<<20)!=(copied-count)/(4u<<20) && !bridgeProgress(done+copied,total)) return false;
-    }
-    return true;
-}
-
-bool seedBridge() {
-    if (!pb_data_dir() || string(pb_data_dir())+"client" NX_GAME_VARIANT "/"!=root) return false;
-    pb_stage("checking installed files");
-    auto buffer=std::make_unique<unsigned char[]>(128u*1024);
-    u64 done=0,total=0;
-    for (const auto& file:runtime) total+=file.bytes;
-    for (unsigned i=0;i<fileCount;i++) if (fromCard[i]) total+=files[i].bytes;
-#ifdef NX_BRIDGE_PACKS
-    u64 dataBytes=0,streamBytes=0;
-    for (unsigned i=0;i<fileCount;i++) if (fromPack[i]) {
-        if (fromCard[i] || library(files[i].path) || std::strncmp(files[i].path,"Data/",5)) return false;
-        dataBytes+=files[i].bytes;
-    }
-    for (const auto& part:parts) streamBytes+=part.bytes;
-    if (!dataBytes || dataBytes!=streamBytes) return false;
-    total+=dataBytes;
-#endif
-    unsigned checked=0;
-    auto seed=[&](const File& spec) {
-        if (!(checked++&31u)) {
-            pb_progress();
-            if (pb_should_stop() || !appletMainLoop()) return false;
-        }
-        if (seedBridgeFile(spec,buffer.get(),library(spec.path),[&](FILE* out) {
-                return copyBase(spec,out,buffer.get(),done,total);
-            })) {
-            done+=spec.bytes;
-            nxlaunch::files(done,total);
-            return true;
-        }
-        std::fprintf(stderr,"NX PortBridge missing or changed base file %s errno=%d\n",spec.path,errno);
-        return false;
-    };
-    for (const auto& file:runtime) if (!seed(file)) return false;
-    for (unsigned i=0;i<fileCount;i++) if (fromCard[i] && !seed(files[i])) return false;
-    pb_metric("base_files",checked);
-#ifdef NX_BRIDGE_PACKS
-    pb_stage("checking expansion data");
-    nxpack::Reader reader;
-    const string folder=string(root)+NX_BRIDGE_PACKS;
-    u64 offset=0;
-    unsigned count=0;
-    auto verifyPart=[&](const string& path,unsigned bytes,const char* sha) {
-        return hashMatches(path,bytes,sha,buffer.get());
-    };
-    auto pulse=[&](unsigned copied) { return bridgeProgress(done+copied,total); };
-    for (unsigned i=0;i<fileCount;++i) if (fromPack[i]) {
-        if (!(count&15u) && !pulse(0)) return false;
-        const auto& spec=files[i];
-        if (!seedBridgeFile(spec,buffer.get(),true,[&](FILE* out) {
-                return reader.copy(folder,parts,offset,out,spec.bytes,buffer.get(),128u*1024,verifyPart,pulse);
-            })) {
-            std::fprintf(stderr,"NX PortBridge expansion file %s at %llu errno=%d\n",
-                         spec.path,static_cast<unsigned long long>(offset),errno);
-            return false;
-        }
-        done+=spec.bytes;
-        offset+=spec.bytes;
-        ++count;
-        nxlaunch::files(done,total);
-    }
-    pb_metric("expansion_files",count);
-    if (offset!=streamBytes) return false;
-#endif
-    return done==total;
-}
-#endif
-
 bool installPrivate(bool usb) {
-#ifdef NX_PORTBRIDGE
-    if (usb || !seedBridge()) return false;
-#endif
+    InstalledFiles installed;
+    auto scratch=std::make_unique<unsigned char[]>(128u*1024);
     string bridgePath=string(root)+bridge.path;
     if (usb && absent(bridgePath)) {
         const string incoming=string(root)+"Probe.dll";
         if (!verify(incoming,bridge.bytes,bridge.sha) || rename(incoming.c_str(),bridgePath.c_str())) return false;
     }
-    if (!verify(bridgePath,bridge.bytes,bridge.sha)) return false;
+    if (!verify(bridgePath,bridge.bytes,bridge.sha,true,scratch.get())) return false;
     if (usb && absent(string(root)+"RimWorld.dll")) {
         consoleInit(nullptr);
-        std::printf("\n  RimWorld   1.7.5021\n  Keep USB connected during installation.\n\n");
+        std::printf("\n  RimWorld   " NX_GAME_VERSION "\n  Keep USB connected during installation.\n\n");
         consoleUpdate(nullptr);
         bool ok=false;
         try { ok=receiveContent(); }
@@ -389,26 +317,22 @@ bool installPrivate(bool usb) {
         if (!ok) return false;
     }
     for (unsigned i=0;i<fileCount;i++) {
-#ifdef NX_PORTBRIDGE
-        if (fromCard[i]) continue; // already checked during the installation pass
-#ifdef NX_BRIDGE_PACKS
-        if (fromPack[i]) continue;
-#endif
-#else
         if (!usb && !(i&31u)) {
             if (!appletMainLoop()) return false;
             nxlaunch::files(i,fileCount);
         }
-#endif
         const auto& spec=files[i];
-        if (!verify(string(root)+spec.path,spec.bytes,spec.sha,library(spec.path))) {
+        if (!usb && installed.present(i)) continue;
+        if (!verify(string(root)+spec.path,spec.bytes,spec.sha,library(spec.path),scratch.get())) {
             std::fprintf(stderr,"NX verification failed %s errno=%d\n",spec.path,errno);
             return false;
         }
     }
     if (!usb) nxlaunch::files(fileCount,fileCount);
+    installed.report();
     return true;
 }
+
 bool snapshotLog(FILE* file,const string& to) {
     if (!file) return false;
     int fd=fileno(file);

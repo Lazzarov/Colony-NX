@@ -15,13 +15,13 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Lazzarov/Colony-NX/releases/tag/v0.20.25-beta.3">Beta 3 · 0.20.25</a> &nbsp;·&nbsp;
+  <a href="https://github.com/Lazzarov/Colony-NX/releases/tag/v0.20.26-beta.4">Beta 4 · 0.20.26</a> &nbsp;·&nbsp;
   <a href="#installation">Installation</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
   <a href="docs/README.ru.md">Русский</a>
 </p>
 
-**Requires your own Windows copy of RimWorld 1.7.5021 rev1365.** The builder runs on Windows, macOS and Linux. It uses the Windows game files on all three platforms. Game files and DLC are not included.
+**Use your own Windows copy of RimWorld 1.7.5041 rev1065 or 1.7.5021 rev1365.** The builder runs on Windows, macOS and Linux. It needs the Windows game files on every platform. The downloads contain no game files or DLC.
 
 [![Three colonists and their first potato field, captured on Nintendo Switch](media/colony.png)](media/colony.png)
 
@@ -35,15 +35,15 @@
 
 | Platform | Desktop app | CLI |
 | --- | --- | --- |
-| Windows x64 | [EXE](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.25-beta.3/Colony-NX-Installer.exe) | [ZIP](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.25-beta.3/Colony-NX-CLI-win-x64.zip) |
-| macOS · Apple Silicon | [DMG](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.25-beta.3/Colony-NX-osx-arm64.dmg) | [tar.gz](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.25-beta.3/Colony-NX-CLI-osx-arm64.tar.gz) |
-| macOS · Intel | [DMG](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.25-beta.3/Colony-NX-osx-x64.dmg) | [tar.gz](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.25-beta.3/Colony-NX-CLI-osx-x64.tar.gz) |
-| Linux x64 | [tar.gz](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.25-beta.3/Colony-NX-linux-x64.tar.gz) | [tar.gz](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.25-beta.3/Colony-NX-CLI-linux-x64.tar.gz) |
-| Linux ARM64 | [tar.gz](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.25-beta.3/Colony-NX-linux-arm64.tar.gz) | [tar.gz](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.25-beta.3/Colony-NX-CLI-linux-arm64.tar.gz) |
+| Windows x64 | [EXE](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.26-beta.4/Colony-NX-Installer.exe) | [ZIP](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.26-beta.4/Colony-NX-CLI-win-x64.zip) |
+| macOS · Apple Silicon | [DMG](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.26-beta.4/Colony-NX-osx-arm64.dmg) | [tar.gz](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.26-beta.4/Colony-NX-CLI-osx-arm64.tar.gz) |
+| macOS · Intel | [DMG](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.26-beta.4/Colony-NX-osx-x64.dmg) | [tar.gz](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.26-beta.4/Colony-NX-CLI-osx-x64.tar.gz) |
+| Linux x64 | [tar.gz](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.26-beta.4/Colony-NX-linux-x64.tar.gz) | [tar.gz](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.26-beta.4/Colony-NX-CLI-linux-x64.tar.gz) |
+| Linux ARM64 | [tar.gz](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.26-beta.4/Colony-NX-linux-arm64.tar.gz) | [tar.gz](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.26-beta.4/Colony-NX-CLI-linux-arm64.tar.gz) |
 
 On macOS, open the DMG and drag **Colony-NX** to **Applications**. The app is ad-hoc signed and has not been notarized by Apple. On Linux, extract the archive and run `Colony-NX`. Run `./install-desktop.sh` if you want an entry in your application menu.
 
-[CLI commands](docs/BUILD.md#command-line) · [Checksums](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.25-beta.3/SHA256SUMS)
+[CLI commands](docs/BUILD.md#command-line) · [Checksums](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.26-beta.4/SHA256SUMS)
 
 ## Installation
 
@@ -52,7 +52,7 @@ You'll need a homebrew-capable Switch, DBI for the HOME shortcut and about 1 GB 
 1. Open the builder and select the folder containing `RimWorld.exe` and `Version.txt`. Colony-NX checks your Steam libraries and remembers the folder after a successful build.
 2. Choose a new ZIP filename and click **Create ZIP**. After verification, click **Open folder**. Your game and existing ZIPs stay intact.
 3. Extract the ZIP to the **root of your microSD card**. Merge the `switch` folder with the one already there. Keep the existing `User` folder.
-4. In DBI, select `RimWorld.nsp` and press **X → Install**. Launch **RimWorld** from HOME. The first launch can take around two minutes.
+4. In DBI, select `RimWorld.nsp` and press **X → Install**. Skip this step if the Colony-NX shortcut is already installed. Launch **RimWorld** from HOME. The first launch can take around two minutes.
 
 New profiles start in English. Choose the language button on the main menu to switch to Russian or another included translation.
 
@@ -66,7 +66,7 @@ microSD/
     └── RimWorld-NX/
         ├── RimWorld.nro
         ├── licenses/
-        └── 4eace76-20261222T052555Z-game/
+        └── <build-id>/
 ```
 
 The NSP adds a HOME shortcut. It launches `/switch/RimWorld-NX/RimWorld.nro`, so leave the generated data folder in place. You can also launch the NRO through hbmenu in **Application Mode**. Album's applet mode has too little memory.
@@ -96,19 +96,21 @@ Press the **right stick** for quick access to colony tabs, remapping, sensitivit
 
 </details>
 
-## Beta 3
+## Beta 4
 
-The builder now runs on Windows, Linux and macOS. It remembers your game folder and shows separate versions for the builder, the Switch port and RimWorld. You can enable startup checks in **Updates**. When the port changes, use **Rebuild ZIP** to create a fresh package.
+Beta 4 adds support for **RimWorld 1.7.5041 rev1065** and keeps **1.7.5021 rev1365**. If Steam updated your game, open the new builder and choose **Rebuild ZIP**. It checks the files and creates a separate archive. You can keep your previous ZIP.
+
+The port reads fewer small chunks of game data from the microSD card. The HOME shortcut still points to the same NRO. Keep the generated folder named after your build ID alongside it.
 
 Press **R3 → Display** to set the interface scale from **100% to 150%** in 10% steps. Choose **Apply**, then **Keep** within 10 seconds. Press **B** or let the timer run out to restore your previous scale. The main menu adjusts to fit the larger text.
 
-The same panel has an FPS counter and a choice of 30 or 60 FPS. The default cap is 60. Performance depends on your map and colony. Beta 3 supports the base game only. DLC, Steam and Workshop are disabled.
+The same panel has an FPS counter and a choice of 30 or 60 FPS. The default cap is 60. Performance depends on your map and colony. Beta 4 supports the base game only. DLC, Steam and Workshop are disabled.
 
 <details>
 <summary><strong>Saves, updates and troubleshooting</strong></summary>
 
 - Back up `/switch/RimWorld-NX/User/` before updating. Saves are under `User/1.7/Saves/`.
-- **Installer rejects a file** — check `Version.txt` for the exact build above. Verify the original installation through your store and try again.
+- **Installer rejects a file** — check `Version.txt` for one of the two supported builds. Verify the original installation through your store and try again.
 - **HOME immediately returns to the menu** — check the folder layout above. An extra directory around `switch/` breaks the shortcut.
 - **First launch is slow** — give the game time to verify files and populate its cache. Installing the NSP alone is insufficient.
 

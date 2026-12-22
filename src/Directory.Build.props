@@ -3,9 +3,9 @@
     <Product>Colony-NX</Product>
     <Company>Lazar0v</Company>
     <Authors>Lazar0v</Authors>
-    <Version>0.20.25-beta.3</Version>
-    <AssemblyVersion>0.20.25.3</AssemblyVersion>
-    <FileVersion>0.20.25.3</FileVersion>
+    <Version>0.20.26-beta.4</Version>
+    <AssemblyVersion>0.20.26.4</AssemblyVersion>
+    <FileVersion>0.20.26.4</FileVersion>
     <DebugType>none</DebugType>
     <Deterministic>true</Deterministic>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>

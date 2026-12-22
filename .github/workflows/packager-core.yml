@@ -10,7 +10,7 @@ on:
         default: source
         options:
           - source
-          - mac-release
+          - release
 
 permissions:
   contents: read
@@ -36,12 +36,12 @@ jobs:
       - name: Verify and export the shared runtime
         run: |
           $exe = Join-Path $env:RUNNER_TEMP 'Colony-NX-Installer.exe'
-          Invoke-WebRequest 'https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.25-beta.3/Colony-NX-Installer.exe' -OutFile $exe
-          if ((Get-FileHash $exe -Algorithm SHA256).Hash -ne 'a5793157d4c2888351c2e7e06e79fa0786c87848de4ada53ec259a40125d3356') { throw 'Unexpected installer' }
+          Invoke-WebRequest 'https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.26-beta.4/Colony-NX-Installer.exe' -OutFile $exe
+          if ((Get-FileHash $exe -Algorithm SHA256).Hash -ne '22f3ce86b02bff5e9f65047aab3c449f9be59c23af866c4fa7f3c2ffde1ae441') { throw 'Unexpected installer' }
           New-Item -ItemType Directory -Path runtime | Out-Null
-          & $exe --export-runtime runtime/host-b3.zip | Out-Host
+          & $exe --export-runtime runtime/host-b4.zip | Out-Host
           if ($LASTEXITCODE) { throw 'Runtime export failed' }
-          python tools/check-runtime.py runtime/host-b3.zip
+          python tools/check-runtime.py runtime/host-b4.zip
       - name: Restore locked dependencies
         run: |
           foreach ($project in 'src/Colony-NX.csproj', 'src/Colony-NX.Cli/Colony-NX.Cli.csproj', 'tests/desktop/Colony-NX.Tests.csproj') {
@@ -63,7 +63,7 @@ jobs:
           }
 
   mac-release:
-    if: inputs.test == 'mac-release'
+    if: inputs.test == 'release'
     name: Open released DMG on ${{ matrix.arch }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 12
@@ -83,3 +83,23 @@ jobs:
         env:
           TARGET_ARCH: ${{ matrix.arch }}
         run: bash tests/released-mac.sh "$TARGET_ARCH"
+
+  linux-release:
+    if: inputs.test == 'release'
+    name: Open released Linux app on ${{ matrix.runner }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install virtual display utilities
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install --no-install-recommends -y xvfb xauth x11-utils unzip libice6 libsm6 libfontconfig1 libxrandr2 libxi6 libxcursor1 libgl1 libxext6
+      - name: Verify the Linux application and CLI
+        run: bash tests/released-linux.sh

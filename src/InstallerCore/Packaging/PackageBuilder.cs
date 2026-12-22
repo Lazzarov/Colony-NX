@@ -18,7 +18,7 @@ internal sealed class BuildError(string english, string russian) : Exception(eng
 
 internal sealed class PackageBuilder(bool russian, IProgress<BuildProgress>? progress, CancellationToken token)
 {
-    internal const string Version = SupportedGame.Version;
+    internal static string Version => SupportedGame.Version;
     internal static string FileName => $"Colony-NX-{ReleaseInfo.Version}.zip";
     private readonly Dictionary<string, (long size, string hash)> expected = new(StringComparer.Ordinal);
     private readonly byte[] buffer = new byte[128 * 1024];
@@ -65,15 +65,15 @@ internal sealed class PackageBuilder(bool russian, IProgress<BuildProgress>? pro
         return path;
     }
 
-    private static FileStream OpenVerifiedInput(string game, string name, long size, string digest)
+    private static FileStream OpenVerifiedInput(string game, string name, long size, string digest, GameBuild build)
     {
         string path = SourcePath(game,name);
         var stream = File.OpenRead(path);
         try
         {
             if (stream.Length != size || Hash(stream) != digest)
-                throw new BuildError($"The file {name} differs from the supported Windows build ({Version}). Verify the game files.",
-                    $"Файл {name} отличается от версии для Windows {Version}. Проверьте целостность игры.");
+                throw new BuildError($"The file {name} differs from the supported Windows build ({build.Version}). Verify the game files.",
+                    $"Файл {name} отличается от версии для Windows {build.Version}. Проверьте целостность игры.");
             stream.Position = 0;
             return stream;
         }
@@ -83,13 +83,13 @@ internal sealed class PackageBuilder(bool russian, IProgress<BuildProgress>? pro
     internal static int VerifySources(string game, CancellationToken token)
     {
         game = LocalFolder(game);
-        using var bundle = new RuntimeBundle();
+        using var bundle = new RuntimeBundle(CheckVersion(game));
         int count = 0;
         foreach (var item in bundle.Files)
         {
             token.ThrowIfCancellationRequested();
             if (item.Kind == "runtime") continue;
-            using var stream = OpenVerifiedInput(game, item.Original, item.SourceSize, item.SourceHash);
+            using var stream = OpenVerifiedInput(game, item.Original, item.SourceSize, item.SourceHash, bundle.Build);
             count++;
         }
         return count;
@@ -111,7 +111,7 @@ internal sealed class PackageBuilder(bool russian, IProgress<BuildProgress>? pro
         }
         if (!SupportedGame.Matches(snapshot))
             throw new BuildError($"This beta requires RimWorld {Version} for Windows.",
-                $"Для этой беты нужна RimWorld {Version} для Windows.");
+                $"Выберите RimWorld {SupportedGame.ShortVersions} для Windows.");
         return snapshot;
     }
 
@@ -168,8 +168,8 @@ internal sealed class PackageBuilder(bool russian, IProgress<BuildProgress>? pro
         foreach (var item in bundle.Files)
         {
             if (item.Kind == "runtime") continue;
-            Report(Step.Checking,1+24*seen++/1493);
-            using var source = OpenVerifiedInput(game,item.Original,item.SourceSize,item.SourceHash);
+            Report(Step.Checking,1+24*seen++/bundle.Build.SourceFiles);
+            using var source = OpenVerifiedInput(game,item.Original,item.SourceSize,item.SourceHash,bundle.Build);
             if (!item.Name.EndsWith(".dll",StringComparison.Ordinal)) continue;
             using var target = new FileStream(Path.Combine(inputs,item.Name),FileMode.CreateNew,FileAccess.Write);
             Copy(source,target);
@@ -180,7 +180,7 @@ internal sealed class PackageBuilder(bool russian, IProgress<BuildProgress>? pro
             using var target = new FileStream(Path.Combine(inputs,item.Name),FileMode.CreateNew,FileAccess.Write);
             Copy(source,target);
         }
-        var adapter = bundle.Read("managed/Nx.Game.dll");
+        var adapter = bundle.Read(bundle.Managed("Nx.Game.dll"));
         Require(Hash(adapter) == bundle.Files.Single(f => f.Name == "Nx.Game.dll").Hash, "Platform adapter");
         using (var file = new FileStream(Path.Combine(outputs,"Nx.Game.dll"),FileMode.CreateNew,FileAccess.Write))
             file.Write(adapter);
@@ -190,9 +190,9 @@ internal sealed class PackageBuilder(bool russian, IProgress<BuildProgress>? pro
             Report(Step.Adapting,25+index++*3);
             var input = Path.Combine(inputs,item.Name);
             var output = Path.Combine(outputs,item.Name);
-            GamePatch.Rewrite(input,output);
+            GamePatch.Rewrite(input,output,item.SourceHash,bundle.Build.AssemblyVersion);
             if (item.Name == "Assembly-CSharp.dll")
-                Require(GamePatch.AuditGameCode(input,output) == 90656,"Game method audit");
+                Require(GamePatch.AuditGameCode(input,output) == bundle.Build.MethodCount,"Game method audit");
             using var patched = File.OpenRead(output);
             Require(patched.Length == item.Bytes && Hash(patched) == item.Hash, "Adapted file " + item.Name);
         }
@@ -202,7 +202,7 @@ internal sealed class PackageBuilder(bool russian, IProgress<BuildProgress>? pro
     {
         token.ThrowIfCancellationRequested();
         expected.Add(name,(length,hash));
-        var entry = zip.CreateEntry(name, name == Data+"Assets.zip" ? CompressionLevel.NoCompression : CompressionLevel.Optimal);
+        var entry = zip.CreateEntry(name, name.EndsWith("/Assets.zip",StringComparison.Ordinal) ? CompressionLevel.NoCompression : CompressionLevel.Optimal);
         entry.LastWriteTime = new DateTimeOffset(1980,1,1,0,0,0,TimeSpan.Zero);
         using var output = entry.Open();
         Copy(source,output);
@@ -229,26 +229,26 @@ internal sealed class PackageBuilder(bool russian, IProgress<BuildProgress>? pro
         {
             Report(Step.Writing,54+(int)(31*written/total));
             using Stream source = f.Kind switch {
-                "runtime" => bundle.Open("managed/"+f.Name),
+                "runtime" => bundle.Open(bundle.Managed(f.Name)),
                 "patch" => File.OpenRead(Path.Combine(outputs,f.Name)),
                 "copy" => File.OpenRead(SourcePath(game,f.Original)),
                 _ => throw new InvalidDataException("Unknown source")
             };
-            Add(zip,Data+f.Name,source,f.Bytes,f.Hash);
+            Add(zip,bundle.Build.Data+f.Name,source,f.Bytes,f.Hash);
             written += f.Bytes;
         }
     }
 
-    private void Verify(FileStream file)
+    private void Verify(FileStream file, RuntimeBundle bundle)
     {
         Report(Step.Verifying,85);
         file.Flush(flushToDisk:true);
         file.Position = 0;
         using var zip = new ZipArchive(file,ZipArchiveMode.Read,leaveOpen:true);
-        int count = HbmenuOnly ? 1668 : 1669;
+        int count = bundle.Files.Length + (HbmenuOnly ? 2 : 3);
         long total = expected.Values.Sum(file => file.size);
         Require(zip.Entries.Count==count && expected.Count==count &&
-                expected.ContainsKey(Home)==!HbmenuOnly && (HbmenuOnly || total==466765232),
+                expected.ContainsKey(Home)==!HbmenuOnly && (HbmenuOnly || total==bundle.Build.PackageBytes),
                 "Wrong output layout");
         long read = 0;
         foreach (var item in zip.Entries)
@@ -268,7 +268,7 @@ internal sealed class PackageBuilder(bool russian, IProgress<BuildProgress>? pro
         string game = LocalFolder(sourceFolder);
         var version = CheckVersion(game);
         string output = ValidateOutput(game,destination);
-        using var bundle = new RuntimeBundle();
+        using var bundle = new RuntimeBundle(version);
         var staging = Directory.CreateTempSubdirectory("Colony-NX-");
         string partial = Path.Combine(Path.GetDirectoryName(output)!,".colony-"+Guid.NewGuid().ToString("N")+".partial");
         bool mine = false;
@@ -281,7 +281,7 @@ internal sealed class PackageBuilder(bool russian, IProgress<BuildProgress>? pro
                 mine = true;
                 Stage(bundle,game,inputs,outputs);
                 Pack(bundle,temp,game,inputs,outputs);
-                Verify(temp);
+                Verify(temp,bundle);
             }
             token.ThrowIfCancellationRequested();
             File.Move(partial,output,overwrite:false);

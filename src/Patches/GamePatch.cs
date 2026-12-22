@@ -84,9 +84,22 @@ public static partial class GamePatch
         var install=instructions.Single(i=>i.Operand is MethodReference r && r.Name=="Install" &&
             r.DeclaringType.FullName=="RimWorldWaylith.PrepatcherCompat");
         var pending=instructions.Single(i=>i.Operand is MethodReference r && r.Name=="ApplyPendingAtFrameBoundary");
-        var process=instructions.Single(i=>i.Operand is MethodReference r && r.Name=="ProcessModAssemblies");
         Check(install.OpCode==OpCodes.Call && install.Offset==269 && pending.OpCode==OpCodes.Ldftn &&
-              pending.Offset==237 && process.OpCode==OpCodes.Ldftn && process.Offset==284,"Mod hooks moved");
+              pending.Offset==237,"Mod hooks moved");
+        static bool Process(Instruction i) => i.Operand is MethodReference r &&
+            r.DeclaringType.FullName=="RimWorldWaylith.PrepatcherCompat" && r.Name=="ProcessModAssemblies";
+        var process=instructions.SingleOrDefault(Process);
+        if (process==null) {
+            var callback=instructions.Single(i=>i.Offset==288);
+            Check(callback.OpCode==OpCodes.Ldftn && callback.Operand is MethodDefinition method &&
+                  method.DeclaringType.DeclaringType==boot.DeclaringType && method.HasThis &&
+                  method.HasBody && method.Body.Instructions.Count==15,"Mod callback shape");
+            process=((MethodDefinition)callback.Operand).Body.Instructions.Single(Process);
+            Check(process.Offset==47 && process.OpCode==OpCodes.Call && process.Previous.OpCode==OpCodes.Ldarg_1 &&
+                  process.Previous.Previous.Operand is MethodReference register && register.Name=="Register" &&
+                  register.DeclaringType.FullName=="Waylith.Diagnostics.CrashModRegistry" &&
+                  process.Next.OpCode==OpCodes.Ret,"Mod registry callback");
+        } else Check(process.OpCode==OpCodes.Ldftn && process.Offset==284,"Mod callback location");
         var original=(MethodReference)process.Operand;
         var update=(MethodReference)pending.Operand;
         var list=(GenericInstanceType)original.Parameters.Single().ParameterType;
@@ -185,19 +198,12 @@ public static partial class GamePatch
         a.GetType(worker).Methods.Remove(pause);
     }
 
-    public static void Rewrite(string input,string output)
+    public static void Rewrite(string input,string output,string pin,string gameVersion)
     {
         string file=Path.GetFileName(input);
-        string pin=file switch {
-            "Assembly-CSharp.dll"=>"2cb3c7a43d312f988864d2e8fc17a4e998764bf5fabc67d4c30c8a894c0d9cd9",
-            "RimWorld.dll"=>"fba883be5f2441f0b6a173194aeefc3f908c3a0da254070703a85299e56e4b76",
-            "com.rlabrecque.steamworks.net.dll"=>"9ef637d46e4d37f1e05825fbd031f688d6c128168c5f6a7ed6121d994d3957d2",
-            "Waylith.dll"=>"c412b83a658dd46bf32ccb894f4e83e9d3c00bfd2aab91f91853faafada6fc00",
-            "Waylith.Windowing.dll"=>"ff9cc6adc601ba416fb8c50fed6e02d2b1403487dbb1247eab0c75eee3bd344e",
-            "Brutal.Core.Common.dll"=>"9e20079ff86778fbe32f779599177566a4ec1f6cd07dafc9b470bbaf010e92cd",
-            "Brutal.Vulkan.dll"=>"a601dd9c718dc87b8a43f6e7cd23162e840005b713ea3f0f2ee929ce28b91db3",
-            _=>throw new InvalidDataException("Unknown input image")
-        };
+        Check(file is "Assembly-CSharp.dll" or "RimWorld.dll" or "com.rlabrecque.steamworks.net.dll" or
+              "Waylith.dll" or "Waylith.Windowing.dll" or "Brutal.Core.Common.dll" or "Brutal.Vulkan.dll",
+              "Unknown input image");
         Check(!File.Exists(output) && Path.GetFileName(output)==file,"New output required");
         using var source=File.OpenRead(input);
         Check(Convert.ToHexStringLower(SHA256.HashData(source))==pin,"Unexpected game revision");
@@ -209,7 +215,7 @@ public static partial class GamePatch
         Check(a.Name==file && a.Attributes==ModuleAttributes.ILOnly && !a.Assembly.Name.HasPublicKey &&
               a.Assembly.Modules.Count==1,"Expected a single, unsigned-name IL module");
         if (file=="RimWorld.dll") {
-            Check(a.Assembly.Name.Version==new Version(1,7,5021,1365),"Application version");
+            Check(a.Assembly.Name.Version==Version.Parse(gameVersion),"Application version");
             Profile(a);
             DeferModRuntime(a);
             ConnectControls(a,output);

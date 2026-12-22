@@ -53,10 +53,40 @@ internal static class DesktopChecks
         Console.WriteLine($"{name} {bitmap.PixelSize.Width}x{bitmap.PixelSize.Height}");
     }
 
+    private static void CheckGameProfiles()
+    {
+        var builds = SupportedGame.Builds;
+        Require(builds.Count >= 2 && builds[0].PortBuild == ReleaseInfo.PortBuild, "Default build identity");
+        foreach (var build in builds)
+        {
+            var snapshot = new GameVersionSnapshot(build.Version, build.ExecutableSha256, build.ExecutableSize,
+                DateTimeOffset.UtcNow, build.AssemblySha256);
+            var prior = new BuildProfile { LastGame = snapshot with { AssemblySha256 = null }, LastPortBuild = build.PortBuild };
+            Require(GameVersionProbe.Compare(prior, snapshot).State == GameUpdateState.Unchanged, "Existing profile changed");
+            var otherLauncher = snapshot with { ExecutableSha256 = new string('0', 64), ExecutableSize = 4096 };
+            Require(GameVersionProbe.Compare(prior, otherLauncher).State == GameUpdateState.Unchanged, "Launcher-only change");
+            Require(!SupportedGame.Matches(otherLauncher with { AssemblySha256 = null }), "Unknown original");
+            Require(!SupportedGame.Matches(snapshot with { AssemblySha256 = new string('0', 64) }), "Wrong assembly");
+            Require(!SupportedGame.Matches(snapshot with { Version = "1.7.9999 rev1" }), "Unknown version");
+            prior.LastPortBuild = "previous";
+            Require(GameVersionProbe.Compare(prior, snapshot).State == GameUpdateState.PortChanged, "Port change not detected");
+            foreach (var other in builds.Where(b => b != build))
+            {
+                var newer = new GameVersionSnapshot(other.Version, other.ExecutableSha256, other.ExecutableSize,
+                    DateTimeOffset.UtcNow, other.AssemblySha256);
+                Require(GameVersionProbe.Compare(prior, newer).State == GameUpdateState.NewBuildDetected, "Missing game change");
+                Require(!SupportedGame.Matches(newer with { AssemblySha256 = build.AssemblySha256 }), "Mixed revisions");
+                Require(!SupportedGame.Matches(newer with { Version = build.Version }), "Mislabeled game");
+            }
+        }
+        Console.WriteLine("Game profiles passed, including upgrade, rollback and alternate launchers.");
+    }
+
     [STAThread]
     public static void Main(string[] args)
     {
         if (args is ["--verify-release", var folderPath]) { UpdateChecks.VerifyRelease(folderPath); return; }
+        CheckGameProfiles();
         UpdateChecks.Run().GetAwaiter().GetResult();
         if (args.Length < 1) throw new ArgumentException("Expected: <output> [game] [--build]");
         var output = Directory.CreateDirectory(args[0]).FullName;
@@ -104,6 +134,7 @@ internal static class DesktopChecks
                 string zip = Path.Combine(working.FullName, "Пакет.zip");
                 window.OutputPath.Text = zip;
                 Until(() => window.Action.IsEnabled, "Game verification failed");
+                Require(window.StateText.Text?.Contains(GameVersionProbe.Read(folder).Version) == true, "Detected version missing");
                 Capture(window, output, "ready-ru");
                 window.Language.SelectedIndex = 0;
                 Capture(window, output, "ready-en");
@@ -124,6 +155,7 @@ internal static class DesktopChecks
                     Require(window.OutputPath.Text != zip, "Previous output reused");
                     window.Close();
                     var saved = store.Load();
+                    Require(saved.LastPortBuild == SupportedGame.Find(saved.LastGame!)?.PortBuild, "Saved the wrong port build");
                     saved.LastPortBuild = "previous";
                     store.Save(saved);
                     window = new MainWindow(store, false);

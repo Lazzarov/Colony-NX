@@ -112,7 +112,8 @@ public static partial class GamePatch
         var unhandled=Method(a,type,"OnUnhandledException","System.Void",2);
         var entry=unhandled.Body.Instructions[0];
         Check(report.IsStatic && !unhandled.IsStatic && !unhandled.Body.HasExceptionHandlers &&
-              unhandled.Body.Instructions.Count==52 && entry.OpCode==OpCodes.Ldarg_2 &&
+              unhandled.Body.Instructions.Count is 52 or 61 && entry.OpCode==OpCodes.Ldarg_2 &&
+              entry.Next.Operand is MethodReference getException && getException.Name=="get_ExceptionObject" &&
               unhandled.Parameters[1].ParameterType.FullName=="System.UnhandledExceptionEventArgs" &&
               report.Parameters[0].ParameterType.FullName==unhandled.Parameters[1].ParameterType.FullName,
               "Unhandled exception ABI");
@@ -145,11 +146,11 @@ public static partial class GamePatch
     static void ReturnToHost(MethodDefinition main)
     {
         var ops=main.Body.Instructions;
-        var run=ops.Single(i=>i.Offset==630);
+        var run=ops[^4];
         var copy=run.Next;
         var exit=copy.Next;
         Check(main.FullName=="System.Int32 RimWorldWaylith.Program::Main(System.String[])" &&
-              ops.Count==179 && !main.Body.HasExceptionHandlers &&
+              ops.Count is 167 or 179 && !main.Body.HasExceptionHandlers &&
               run.OpCode==OpCodes.Call && run.Operand is MethodReference engine &&
               engine.FullName=="System.Int32 Waylith.EngineApplication::Run(Waylith.EngineApplicationOptions,System.Action`1<Waylith.EngineApplication>)" &&
               copy.OpCode==OpCodes.Dup && exit.OpCode==OpCodes.Call &&
@@ -244,7 +245,7 @@ public static partial class GamePatch
 
     static void OmitDesktopSteamHooks(ModuleDefinition a)
     {
-        var fallback=a.EntryPoint.Body.Instructions.Single(i=>i.Offset==524);
+        var fallback=a.EntryPoint.Body.Instructions.Single(i=>i.Operand is MethodReference r && r.FullName==SteamFallback);
         Check(fallback.OpCode==OpCodes.Call && fallback.Operand is MethodReference get &&
               get.FullName==SteamFallback && fallback.Next.OpCode==OpCodes.Callvirt &&
               fallback.Next.Operand is MethodReference set && set.Name=="set_NoVulkanFallback" &&
@@ -253,7 +254,7 @@ public static partial class GamePatch
         fallback.OpCode=OpCodes.Ldnull;
         fallback.Operand=null;
         var boot=Method(a,"RimWorldWaylith.Bootstrap","Initialize","System.Void",1);
-        var overlay=boot.Body.Instructions.Single(i=>i.Offset==499);
+        var overlay=boot.Body.Instructions.Single(i=>i.Operand is MethodReference r && r.FullName==SteamOverlay);
         Check(overlay.OpCode==OpCodes.Call && overlay.Operand is MethodReference start &&
               start.FullName==SteamOverlay && !start.HasThis && overlay.Previous.OpCode==OpCodes.Ldfld &&
               overlay.Previous.Operand is FieldReference app && app.FieldType.FullName=="Waylith.EngineApplication",
@@ -297,30 +298,48 @@ public static partial class GamePatch
 
     static void PlatformRoot(ModuleDefinition a)
     {
-        var setup=Method(a,"RimWorldWaylith.Bootstrap","ConfigureRuntime","System.Void",2);
-        var path=setup.Body.Instructions.Single(i=>i.Operand is MethodReference m &&
-            m.FullName=="System.String System.Environment::get_ProcessPath()");
-        Check(path.Offset==145 && path.Next.Operand is MethodReference dir &&
-              dir.FullName=="System.String System.IO.Path::GetDirectoryName(System.String)","Content directory ABI");
-        path.Operand=Ref(a,"System.String System.AppContext::get_BaseDirectory()");
-        path.Next.OpCode=OpCodes.Nop;
-        path.Next.Operand=null;
+        const string bootstrap="RimWorldWaylith.Bootstrap";
+        var root=Ref(a,"System.String System.AppContext::get_BaseDirectory()");
+        void UseClientDirectory(MethodDefinition method,int offset)
+        {
+            var path=method.Body.Instructions.Single(i=>i.Operand is MethodReference m &&
+                m.FullName=="System.String System.Environment::get_ProcessPath()");
+            Check(path.Offset==offset && path.OpCode==OpCodes.Call && path.Next.OpCode==OpCodes.Call &&
+                  path.Next.Operand is MethodReference dir &&
+                  dir.FullName=="System.String System.IO.Path::GetDirectoryName(System.String)","Content directory ABI");
+            path.Operand=root;
+            path.Next.OpCode=OpCodes.Nop;
+            path.Next.Operand=null;
+        }
+
+        UseClientDirectory(Method(a,bootstrap,"ConfigureRuntime","System.Void",2),145);
+        var pack=a.GetType(bootstrap).Methods.SingleOrDefault(m=>m.Name=="DefaultAssetPackPath");
+        Check((pack!=null)==(a.Assembly.Name.Version==new Version(1,7,5041,1065)),"Asset path revision");
+        if (pack==null) return;
+        var code=pack.Body.Instructions;
+        Check(pack.IsStatic && !pack.HasParameters && pack.ReturnType.FullName=="System.String" &&
+              code.Count==5 && code[2].OpCode==OpCodes.Ldstr && code[2].Operand as string=="Assets.zip" &&
+              code[3].OpCode==OpCodes.Call && code[3].Operand is MethodReference combine &&
+              combine.FullName=="System.String System.IO.Path::Combine(System.String,System.String)" &&
+              code[4].OpCode==OpCodes.Ret,"Asset path ABI");
+        UseClientDirectory(pack,0);
     }
 
     static void PlatformWindow(ModuleDefinition a)
     {
         var opts=Method(a,"Waylith.EngineApplication","CreatePlatformOptions","Waylith.Windowing.PlatformOptions");
         var code=opts.Body.Instructions;
-        Check(code.Count==57 && code[4].Operand is MethodReference h && h.Name=="get_Headless" &&
+        Check(code.Count is 57 or 74 && code[4].Operand is MethodReference h && h.Name=="get_Headless" &&
               code[6].Offset==19 && code[6].OpCode==OpCodes.Ldc_I4_0 && code[8].OpCode==OpCodes.Ldc_I4_5 &&
               code[9].Operand is MethodReference b && b.Name=="set_Backend","Window backend ABI");
         code[6].OpCode=OpCodes.Ldc_I4_6;
-        foreach (var item in new[]{(101,1920,1280),(127,1080,720)}) {
-            var dimension=code.Single(i=>i.Offset==item.Item1);
+        var monitor=code.Single(i=>i.OpCode==OpCodes.Ldstr && i.Operand as string=="Headless");
+        foreach (var item in new[]{(5,1920,1280),(31,1080,720)}) {
+            var dimension=code.Single(i=>i.Offset==monitor.Offset+item.Item1);
             Check(dimension.OpCode==OpCodes.Ldc_I4 && (int)dimension.Operand==item.Item2,"Monitor size");
             dimension.Operand=item.Item3;
         }
-        code.Single(i=>i.Offset==96 && (string)i.Operand=="Headless").Operand="Switch";
+        monitor.Operand="Switch";
     }
 
     static void SurfaceBridge(ModuleDefinition a,string output)

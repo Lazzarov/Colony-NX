@@ -120,19 +120,19 @@ public static partial class GamePatch
         using var platform=OpenAdapter(output);
         var frame=Method(a,"Waylith.EngineApplication","RunFrame","System.Void");
         var code=frame.Body.Instructions;
-        Check(code.Count==691 && frame.Body.ExceptionHandlers.Count==14,"Engine timing ABI");
+        Check(code.Count is 691 or 714 && frame.Body.ExceptionHandlers.Count==14,"Engine timing ABI");
         var il=frame.Body.GetILProcessor();
-        foreach (var (label,offset,type,method,timer) in new[]{
-            ("GameUpdate",1512,"System.Action","Invoke","Update"),
-            ("WaitForRenderThreadDequeue",1665,"Waylith.Rendering.RenderThread","WaitForFrameDequeued","Dequeue"),
-            ("CaptureFrame",1756,"Waylith.Rendering.FrameRenderer","CaptureFrame","Capture")}) {
+        foreach (var (label,type,method,timer) in new[]{
+            ("GameUpdate","System.Action","Invoke","Update"),
+            ("WaitForRenderThreadDequeue","Waylith.Rendering.RenderThread","WaitForFrameDequeued","Dequeue"),
+            ("CaptureFrame","Waylith.Rendering.FrameRenderer","CaptureFrame","Capture")}) {
             var scope=code.Single(i=>i.OpCode==OpCodes.Ldstr && (string)i.Operand==label);
-            var call=code.Single(i=>i.Offset==offset && i.OpCode==OpCodes.Callvirt);
+            var call=code.Single(i=>i.Offset>scope.Offset && i.Offset-scope.Offset<48 &&
+                i.OpCode==OpCodes.Callvirt && i.Operand is MethodReference target &&
+                target.DeclaringType.FullName==type && target.Name==method);
             var begin=Method(platform,ClockOwner,"Begin"+timer,"System.Void");
             var end=Method(platform,ClockOwner,"End"+timer,"System.Void");
-            Check(scope.Offset<offset && offset-scope.Offset<48 &&
-                  scope.Next.Operand is MethodReference s && s.Name=="Scope" &&
-                  call.Operand is MethodReference body && body.DeclaringType.FullName==type && body.Name==method &&
+            Check(scope.Next.Operand is MethodReference s && s.Name=="Scope" &&
                   begin.IsPublic && begin.IsStatic && end.IsPublic && end.IsStatic,"Frame timing "+label);
             il.InsertAfter(scope,il.Create(OpCodes.Call,a.ImportReference(begin)));
             il.InsertAfter(call,il.Create(OpCodes.Call,a.ImportReference(end)));

@@ -25,21 +25,31 @@ public static class GameVersionProbe
         if (version.Length is 0 or > 128 || version.Any(char.IsControl))
             throw new InvalidDataException("Version.txt is invalid.");
         using var executable = File.OpenRead(executablePath);
-        if (executable.Length > 256L << 20) throw new InvalidDataException("RimWorld.exe is too large.");
+        if (executable.Length is 0 or > 256L << 20) throw new InvalidDataException("Unexpected RimWorld.exe size.");
         string hash = Convert.ToHexStringLower(SHA256.HashData(executable));
-        return new GameVersionSnapshot(version, hash, executable.Length, DateTimeOffset.UtcNow);
+        string? assemblyHash = null;
+        var assemblyPath = Path.Combine(root, "RimWorld.dll");
+        if (File.Exists(assemblyPath))
+        {
+            PackageBuilder.Regular(assemblyPath);
+            using var assembly = File.OpenRead(assemblyPath);
+            if (assembly.Length is > 0 and <= 16L << 20)
+                assemblyHash = Convert.ToHexStringLower(SHA256.HashData(assembly));
+        }
+        return new GameVersionSnapshot(version, hash, executable.Length, DateTimeOffset.UtcNow, assemblyHash);
     }
 
     public static GameUpdateResult Compare(BuildProfile profile, GameVersionSnapshot current)
     {
-        if (!SupportedGame.Matches(current))
+        var build = SupportedGame.Find(current);
+        if (build == null)
             return new(GameUpdateState.Unsupported, current,
                 $"This installation ({current.Version}) does not match RimWorld {SupportedGame.Version} for Windows. Keep your previous ZIP.");
         if (profile.LastGame is null)
             return new(GameUpdateState.Initial, current, "Compatible Windows game build.");
-        if (!SupportedGame.Matches(profile.LastGame))
+        if (SupportedGame.Find(profile.LastGame) != build)
             return new(GameUpdateState.NewBuildDetected, current, "RimWorld has changed since your last ZIP. Rebuild to use this version.");
-        if (profile.LastPortBuild != ReleaseInfo.PortBuild)
+        if (profile.LastPortBuild != build.PortBuild)
             return new(GameUpdateState.PortChanged, current, "The bundled port differs from your last ZIP. Rebuild to use this version.");
         return new(GameUpdateState.Unchanged, current, "The game and port match your last ZIP.");
     }

@@ -6,14 +6,18 @@ param([Parameter(Mandatory)][string]$GameRoot)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $root = Split-Path -Parent $PSScriptRoot
-$hostFile = Join-Path $root 'runtime/host-b3.zip'
-if ((Get-FileHash -LiteralPath $hostFile).Hash -ne '17df1eaf2e67dfc1538ece300f0f9d723dedaa63773a71b4fd0d8d9e7ed9f712') {
-    throw 'Expected the exported Beta 3 runtime'
+$hostFile = Join-Path $root 'runtime/host-b4.zip'
+if ((Get-FileHash -LiteralPath $hostFile).Hash -ne '63a3399558b07e3318d4a58a83876adb21409f6d78870f95885d6c825106c338') {
+    throw 'Expected the exported Beta 4 runtime'
 }
+$version = (Get-Content -LiteralPath (Join-Path $GameRoot 'Version.txt') -Raw).Trim()
+$catalog = Get-Content -LiteralPath (Join-Path $root 'src/InstallerCore/GameBuilds.json') -Raw | ConvertFrom-Json
+$selected = @($catalog | Where-Object Version -CEQ $version)
+if ($selected.Count -ne 1) { throw 'Unsupported game build' }
 $references = [Collections.Generic.List[Microsoft.CodeAnalysis.MetadataReference]]::new()
 $archive = [IO.Compression.ZipFile]::OpenRead($hostFile)
 try {
-    $stream = [IO.StreamReader]::new($archive.GetEntry('files.json').Open())
+    $stream = [IO.StreamReader]::new($archive.GetEntry("$($selected[0].AssemblyVersion)/files.json").Open())
     try { $files = $stream.ReadToEnd() | ConvertFrom-Json } finally { $stream.Dispose() }
     foreach ($item in $archive.Entries) {
         if (!$item.FullName.StartsWith('managed/') -or $item.Name -ceq 'Nx.Game.dll') { continue }
@@ -57,6 +61,6 @@ try {
     $digest = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($buffer.ToArray()))
     "Nx.Game.dll  $digest"
     if ($digest -ne ($files | Where-Object Name -CEQ 'Nx.Game.dll').Hash) {
-        throw 'Compiler output differs from Beta 3. Check the source files and the Roslyn version.'
+        throw 'Compiler output differs from Beta 4. Check the source files and the Roslyn version.'
     }
 } finally { $buffer.Dispose() }

@@ -8,7 +8,7 @@ import tempfile
 import zipfile
 import json
 
-from compare_packages import compare
+from compare_packages import BUILDS, compare
 
 
 def digest(path):
@@ -34,7 +34,12 @@ def run(installer, game, reference, allow_standalone_splash):
         invoke("--export-runtime", bundle, expected=1)
         invoke("--invalid", expected=2)
         with zipfile.ZipFile(bundle) as z:
-            files = [r for r in json.loads(z.read("files.json")) if r["Kind"] != "runtime"]
+            version = (game / "Version.txt").read_text(encoding="utf-8-sig").strip()
+            profile, = (b for b in BUILDS if b["Version"] == version)
+            directory = profile["AssemblyVersion"] + "/"
+            files = [r for r in json.loads(z.read(directory + "files.json")) if r["Kind"] != "runtime"]
+            if len(files) != profile["SourceFiles"]:
+                raise RuntimeError("Incorrect game input count")
 
         def originals():
             paths = [game / r.get("Source", r["Name"]) for r in files]
@@ -48,8 +53,16 @@ def run(installer, game, reference, allow_standalone_splash):
         invoke("--build", test, target, expected=1, contains="RimWorld.exe")
         shutil.copyfile(game / "RimWorld.exe", test / "RimWorld.exe")
         (test / "Version.txt").write_text("1.6", encoding="ascii")
-        invoke("--build", test, target, expected=1, contains="1.7.5021")
+        invoke("--build", test, target, expected=1, contains=version)
         shutil.copyfile(game / "Version.txt", test / "Version.txt")
+        invoke("--build", test, target, expected=1, contains="Missing game file")
+        other = next(b for b in BUILDS if b["Version"] != version)
+        (test / "Version.txt").write_text(other["Version"], encoding="ascii")
+        invoke("--build", test, target, expected=1, contains="requires RimWorld")
+        shutil.copyfile(game / "Version.txt", test / "Version.txt")
+        (test / "RimWorld.exe").write_bytes(b"other launcher")
+        invoke("--build", test, target, expected=1, contains="requires RimWorld")
+        shutil.copyfile(game / "RimWorld.dll", test / "RimWorld.dll")
         invoke("--build", test, target, expected=1, contains="Missing game file")
         first = test / files[0].get("Source", files[0]["Name"])
         first.parent.mkdir(parents=True, exist_ok=True)

@@ -15,7 +15,8 @@
     <PackageReference Include="Mono.Cecil" Version="0.11.6" />
     <PackageReference Include="SkiaSharp" Version="3.119.4" />
     <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="3.119.4" />
-    <EmbeddedResource Include="../../runtime/host-b3.zip" LogicalName="host.zip" />
+    <EmbeddedResource Include="GameBuilds.json" LogicalName="GameBuilds.json" />
+    <EmbeddedResource Include="../../runtime/host-b4.zip" LogicalName="host.zip" />
     <EmbeddedResource Include="Packaging/LaunchLabels.png" LogicalName="LaunchLabels.png" />
     <EmbeddedResource Include="Updates/ReleasePublicKey.txt" LogicalName="ReleasePublicKey.txt" />
     <EmbeddedResource Include="../../licenses/*.txt" LogicalName="notices/%(Filename)%(Extension)" />

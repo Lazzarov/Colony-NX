@@ -18,7 +18,8 @@ public sealed class BuildProfile
     public bool HasGameDirectory => !string.IsNullOrWhiteSpace(GameDirectory);
 }
 
-public sealed record GameVersionSnapshot(string Version, string ExecutableSha256, long ExecutableSize, DateTimeOffset CapturedUtc);
+public sealed record GameVersionSnapshot(string Version, string ExecutableSha256, long ExecutableSize, DateTimeOffset CapturedUtc,
+    string? AssemblySha256 = null);
 
 public enum GameUpdateState
 {

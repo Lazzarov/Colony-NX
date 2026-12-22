@@ -28,6 +28,24 @@ extern "C" bool nxGameDefaults();
 extern "C" int64_t SystemNative_SysConf(int32_t);
 static bool usb,installed;
 static FILE* probe;
+static std::atomic<u64> startupTick{0};
+static std::atomic_flag vulkanStarted=ATOMIC_FLAG_INIT;
+
+static void startupStage(const char* stage) {
+    const u64 start=startupTick.load();
+    if (!probe || !start) return;
+    const auto ms=armTicksToNs(armGetSystemTick()-start)/1000000ULL;
+    std::fprintf(probe,"NX startup %s ms=%llu\n",stage,ms);
+}
+
+extern "C" bool nxGameCaptureBoot() {
+    return usb;
+}
+
+extern "C" void nxLaunchGame() {
+    startupStage("managed-entry");
+    nxlaunch::show(nxlaunch::Stage::RimWorld);
+}
 
 namespace {
 AppletHookCookie focusCookie{};
@@ -52,14 +70,28 @@ extern "C" uint32_t nxGameFocusSnapshot() {
     return focusStamp.load(std::memory_order_relaxed);
 }
 
+static int32_t nxGameThreadId() {
+    u64 id=0;
+    const Result rc=svcGetThreadId(&id,CUR_THREAD_HANDLE);
+    if (R_FAILED(rc) || id>INT32_MAX) {
+        errno=R_FAILED(rc) ? EIO : EOVERFLOW;
+        std::fprintf(stderr,"NX thread ID unavailable rc=%08x id=%llu\n",rc,
+                     static_cast<unsigned long long>(id));
+        return -1;
+    }
+    return static_cast<int32_t>(id);
+}
+
 extern "C" void nxGameWaitNanos(int64_t nanoseconds) {
     if (nanoseconds>0) svcSleepThread(nanoseconds);
 }
+
 extern "C" int64_t nxGameSysConf(int32_t selector) {
     constexpr int32_t palPageSize=2;
     if (selector==palPageSize) return 0x1000;
     return SystemNative_SysConf(selector);
 }
+
 extern "C" int nxGameKeyboard(const char* initial,char* output,int capacity,int limit,int multiline) {
     if (!initial || !output || limit<1 || limit>256 || capacity!=4*limit+1 ||
         appletGetFocusState()!=AppletFocusState_InFocus) return -1;
@@ -88,6 +120,7 @@ extern "C" int nxGameKeyboard(const char* initial,char* output,int capacity,int 
 extern "C" FILE* nxGameProbe() { return probe; }
 extern "C" void nxGameArguments(int argc,char** argv,FILE* diagnostics) {
     probe=diagnostics;
+    startupTick=armGetSystemTick();
     usb=argc==2 && argv && argv[1] && !std::strcmp(argv[1],NX_USB_FLAG);
     if (!usb) nxlaunch::show(nxlaunch::Stage::Files);
     if (appletGetAppletType()==AppletType_Application) installed=nxInstallGame(usb);
@@ -123,6 +156,7 @@ bool makeDirectory(const char* path) {
     return errno==EEXIST && !stat(path,&s) && S_ISDIR(s.st_mode);
 }
 void* nxVulkanLookup() {
+    if (!vulkanStarted.test_and_set()) startupStage("vulkan");
     nxlaunch::close();
     return reinterpret_cast<void*>(vkGetInstanceProcAddr);
 }
@@ -151,6 +185,7 @@ extern "C" int HostConfigureApplication() {
         return failure(Stage::ApplicationMode,1);
     }
     if (!installed) return failure(Stage::Missing,2);
+    startupStage("profile");
     nxlaunch::show(Stage::Profile);
     if (chdir("sdmc:" NX_PATH) ||
         !makeDirectory("sdmc:" NX_PATH "/Profile") ||
@@ -169,6 +204,7 @@ extern "C" int HostConfigureApplication() {
     updateFocus(false);
     inputStamp=nxGameFocusSnapshot();
     nxlaunch::show(Stage::Runtime);
+    startupStage("runtime");
     std::fprintf(stderr,"NX directory ready. USB delivery %d\n",int(usb));
     if (usb) nxGameExchangeStart();
     return 0;
@@ -197,7 +233,10 @@ extern "C" void* HostResolvePInvoke(const char* lib,const char* name) {
         BIND(nxWindowApi); BIND(nxVulkanLookup); BIND(nxGameState); BIND(nxGameKeyboard);
         BIND(nxGameWaitNanos);
     }
-    if (!std::strcmp(lib,"libc")) { BIND(setenv); }
+    if (!std::strcmp(lib,"libc")) {
+        BIND(setenv); BIND(unsetenv);
+        if (!std::strcmp(name,"gettid")) return reinterpret_cast<void*>(&nxGameThreadId);
+    }
     if (!std::strcmp(lib,"vulkan")) {
         BIND(vkCreateInstance); BIND(vkEnumerateInstanceVersion);
         BIND(vkEnumerateInstanceExtensionProperties); BIND(vkEnumerateInstanceLayerProperties);

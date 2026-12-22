@@ -114,8 +114,8 @@ public sealed partial class MainWindow : Window
     {
         Subtitle.Text = T("RimWorld package builder", "Сборщик пакетов RimWorld");
         SourceTitle.Text = T("RimWorld folder", "Папка RimWorld");
-        SourceHint.Text = T($"Choose the Windows game folder ({SupportedGame.Version}).",
-            $"Выберите папку игры для Windows ({SupportedGame.Version}).");
+        SourceHint.Text = T($"Choose the Windows game folder ({SupportedGame.ShortVersions}).",
+            $"Выберите папку игры для Windows ({SupportedGame.ShortVersions}).");
         OutputTitle.Text = T("Output ZIP", "Архив ZIP");
         OutputHint.Text = T("Save the ZIP outside your game folder.", "Сохраните ZIP за пределами папки игры.");
         GameFolder.PlaceholderText = T("Folder containing RimWorld.exe", "Папка с RimWorld.exe");
@@ -206,7 +206,7 @@ public sealed partial class MainWindow : Window
         Mark(OutputMark, Destination.Length == 0 ? null : outputError == null);
         ToolTip.SetTip(GameFolder, Source.Length == 0 ? null : Source);
         ToolTip.SetTip(OutputPath, Destination.Length == 0 ? null : Destination);
-        ToolTip.SetTip(VersionMark, game?.Current?.Version ?? SupportedGame.Version);
+        ToolTip.SetTip(VersionMark, game?.Current?.Version ?? SupportedGame.ShortVersions);
         ToolTip.SetTip(FilesMark, fileCount == 0 ? null : T($"{fileCount} files verified", $"Проверено файлов — {fileCount}"));
         ToolTip.SetTip(OutputMark, outputError == null ? Destination : Describe(outputError));
         Action.IsEnabled = Ready;
@@ -222,14 +222,14 @@ public sealed partial class MainWindow : Window
             var message = changed
                 ? T($"RimWorld changed to {game.Current?.Version}. Keep your last ZIP until the port supports it.",
                     $"RimWorld обновилась до {game.Current?.Version}. Используйте прежний ZIP до выхода совместимого порта.")
-                : T($"Found {game.Current?.Version}. Select an unmodified Windows copy of RimWorld {SupportedGame.Version}.",
-                    $"Найдена версия {game.Current?.Version}. Выберите исходную копию RimWorld {SupportedGame.Version} для Windows.");
+                : T($"Found {game.Current?.Version}. Select an unmodified Windows copy of RimWorld {SupportedGame.ShortVersions}.",
+                    $"Найдена версия {game.Current?.Version}. Выберите исходную копию RimWorld {SupportedGame.ShortVersions} для Windows.");
             Status(message, false);
         }
         else if (scanning != null) Status(T("Checking game files…", "Проверяю файлы игры…"));
         else if (fileError != null) Status(Describe(fileError), false);
         else if (outputError != null) Status(Describe(outputError), false);
-        else if (Ready) Status(T("Ready to build", "Можно создавать ZIP"), true);
+        else if (Ready) Status(T($"RimWorld {game?.Current?.Version} is ready to build", $"RimWorld {game?.Current?.Version} готова к сборке"), true);
     }
 
     private void Status(string text, bool? success = null)

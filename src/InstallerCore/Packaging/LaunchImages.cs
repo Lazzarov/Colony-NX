@@ -7,10 +7,6 @@ namespace ColonyNX;
 
 internal static class LaunchImages
 {
-    internal const int SplashOffset = 16742720;
-    internal const int SplashCapacity = 293491;
-    internal const int IconOffset = 28782648;
-
     private static SKImage Decode(object[] pixels, int width, int height, string alpha)
     {
         Require((int)pixels[0] == width && (int)pixels[1] == height && (string)pixels[4] == alpha,
@@ -36,7 +32,7 @@ internal static class LaunchImages
                 var loaded = context.LoadFromStream(buffer);
                 Require(loaded.GetName().Name + ".dll" == file, "Decoder identity");
             }
-            using var helper = new MemoryStream(bundle.Read("Nx.LaunchArt.dll"), false);
+            using var helper = new MemoryStream(bundle.Read(bundle.Build.Prefix + "Nx.LaunchArt.dll"), false);
             var read = context.LoadFromStream(helper).GetType("GameLaunchArt", true)!.GetMethod("Read")!;
             var title = (object[])read.Invoke(null, [assets, "GameTitle", 1024])!;
             var planet = (object[])read.Invoke(null, [assets, "BGPlanet", 2048])!;
@@ -51,7 +47,7 @@ internal static class LaunchImages
         Require(Hash(pinned) == bundle.Files.Single(x => x.Name == "Assets.zip").Hash, "Launch archive");
         var pixels = ReadTextures(bundle, inputs, assets);
         using var background = Decode(pixels.Planet, 2000, 1250, "Opaque");
-        using var title = Decode(pixels.Title, 516, 73, "Straight");
+        using var title = Decode(pixels.Title, bundle.Build.TitleWidth, bundle.Build.TitleHeight, "Straight");
         using var bitmap = new SKBitmap(1280, 1120, SKColorType.Bgra8888, SKAlphaType.Opaque);
         using var canvas = new SKCanvas(bitmap);
         using var paint = new SKPaint { Color = new SKColor(3, 7, 12, 55) };
@@ -80,7 +76,7 @@ internal static class LaunchImages
         for (int quality = 95; quality >= 80; quality--)
         {
             using var encoded = bitmap.Encode(SKEncodedImageFormat.Jpeg, quality);
-            if (encoded.Size > SplashCapacity) continue;
+            if (encoded.Size > bundle.Build.SplashCapacity) continue;
             using var check = SKCodec.Create(encoded);
             Require(check.Info.Width == 1280 && check.Info.Height == 1120, "Launch JPEG");
             return encoded.ToArray();
@@ -91,9 +87,9 @@ internal static class LaunchImages
     internal static (byte[]? Home, byte[] App) Create(RuntimeBundle bundle, string inputs, string assets)
     {
         var icon = HomeIcon.Create(Path.Combine(inputs, "RimWorld.dll"));
-        var (home, app) = LaunchSlots.Fill(bundle.Read("home.bin"), bundle.Read("port.bin"), icon, IconOffset);
-        Require(!app.AsSpan(SplashOffset, SplashCapacity).ContainsAnyExcept((byte)0), "Launch image slot");
-        Splash(bundle, inputs, assets).CopyTo(app, SplashOffset);
+        var (home, app) = LaunchSlots.Fill(bundle.Read("home.bin"), bundle.Read(bundle.Build.Prefix + "port.bin"), icon, bundle.Build.IconOffset);
+        Require(!app.AsSpan(bundle.Build.SplashOffset, bundle.Build.SplashCapacity).ContainsAnyExcept((byte)0), "Launch image slot");
+        Splash(bundle, inputs, assets).CopyTo(app, bundle.Build.SplashOffset);
         return (home, app);
     }
 }

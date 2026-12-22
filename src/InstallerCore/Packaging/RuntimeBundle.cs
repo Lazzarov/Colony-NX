@@ -5,6 +5,7 @@ using System.IO.Compression;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text.Json;
+using ColonyNX.Core;
 
 namespace ColonyNX;
 
@@ -18,9 +19,9 @@ internal sealed record PackFile(string Name, long Bytes, string Hash, string Kin
 
 internal sealed class RuntimeBundle : IDisposable
 {
-    internal const string BundleHash = "17df1eaf2e67dfc1538ece300f0f9d723dedaa63773a71b4fd0d8d9e7ed9f712";
+    internal const string BundleHash = "63a3399558b07e3318d4a58a83876adb21409f6d78870f95885d6c825106c338";
     internal const string Root = "switch/RimWorld-NX/";
-    internal const string Data = Root + Core.ReleaseInfo.PortBuild + "/";
+    internal GameBuild Build { get; }
     internal const string App = Root + "RimWorld.nro";
     internal const string Home = "RimWorld.nsp";
     internal const string Notice = Root + "licenses/nx-hbloader.txt";
@@ -49,27 +50,36 @@ internal sealed class RuntimeBundle : IDisposable
         return stream;
     }
 
-    public RuntimeBundle()
+    internal RuntimeBundle(GameVersionSnapshot snapshot)
     {
+        Build = SupportedGame.Find(snapshot) ?? throw new InvalidDataException("Unsupported Windows game build.");
         archive = new ZipArchive(CheckedStream(), ZipArchiveMode.Read);
         try
         {
-            Files = JsonSerializer.Deserialize<PackFile[]>(Read("files.json"))
+            Files = JsonSerializer.Deserialize<PackFile[]>(Read(Build.Prefix + "files.json"))
                 ?? throw new InvalidDataException("Missing package manifest.");
-            Require(Files is { Length: 1666 } && Files.Count(x => x.Kind == "runtime") == 173 &&
-                Files.Count(x => x.Kind == "patch") == 7 && Files.Count(x => x.Kind == "copy") == 1486,
+            Require(Files.Length == Build.SourceFiles + 173 && Files.Count(x => x.Kind == "runtime") == 173 &&
+                Files.Count(x => x.Kind == "patch") == 7 && Files.Count(x => x.Kind == "copy") == Build.SourceFiles - 7,
                 "Invalid package manifest");
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var expected = new HashSet<string>(StringComparer.Ordinal)
-                { "port.bin", "home.bin", "files.json", "Nx.LaunchArt.dll", "nx-hbloader.txt" };
+                { "home.bin", "nx-hbloader.txt" };
+            foreach (var build in SupportedGame.Builds)
+                foreach (var name in new[] { "port.bin", "files.json", "Nx.LaunchArt.dll", "Nx.Game.dll" })
+                    Require(expected.Add(build.Prefix + name), "Duplicate runtime profile");
             foreach (var f in Files)
             {
                 Require(names.Add(f.Name) && Safe(f.Name) && Safe(f.Original) && f.Bytes is > 0 and <= 300L << 20,
                     "Unexpected game path");
                 if (f.Kind == "runtime")
                     Require(f.Name.EndsWith(".dll", StringComparison.Ordinal) && !f.Name.Contains('/') &&
-                        expected.Add("managed/" + f.Name), "Invalid runtime entry");
+                        (f.Name == "Nx.Game.dll" || expected.Add("managed/" + f.Name)), "Invalid runtime entry");
+                if (f.Kind == "patch")
+                    Require(f.Name.EndsWith(".dll", StringComparison.Ordinal) && !f.Name.Contains('/') &&
+                        f.InputHash is { Length: 64 } && f.InputBytes > 0, "Invalid patch entry");
             }
+            Require(Files.Single(f => f.Name == "RimWorld.dll").InputHash == Build.AssemblySha256 &&
+                    Files.Single(f => f.Name == "Nx.Game.dll").Kind == "runtime", "Wrong game profile");
             Require(expected.Count == archive.Entries.Count && expected.SetEquals(archive.Entries.Select(e => e.FullName)),
                 "Unexpected runtime component");
         }
@@ -88,6 +98,9 @@ internal sealed class RuntimeBundle : IDisposable
         using var target = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
         source.CopyTo(target);
     }
+
+    internal string Managed(string name) =>
+        name == "Nx.Game.dll" ? Build.Prefix + name : "managed/" + name;
 
     internal Stream Open(string name) => (archive.GetEntry(name) ??
         throw new InvalidDataException("Missing component " + name)).Open();

@@ -15,7 +15,7 @@ Extract the CLI archive for your system. Run the following in a terminal, replac
 ./colony-nx rebuild
 ```
 
-- `probe <folder>` reads the version and hashes the executable. `check` also verifies the 1,493 required files. This release needs the Windows game files on every host.
+- `probe <folder>` reads the version and hashes the Windows launcher and game assembly. `check` verifies all 1,474 inputs for 1.7.5041 rev1065 or 1,493 for 1.7.5021 rev1365. This release needs the Windows game files on every host.
 - `build` saves the paths and version after verifying the output ZIP. `rebuild` uses that folder and chooses a new filename next to the previous ZIP. You can append a separate profile JSON path to `build`, `rebuild`, `profile` or `check`.
 - `--build <folder> <new.zip>` creates the ZIP without reading or writing preferences. Progress goes to standard error. Press Ctrl+C to cancel.
 - `updates beta` checks for new versions. `updates stable` ignores beta tags. Append `--download` to save a verified package. `updates cached` looks for the newest valid CLI package already downloaded.
@@ -27,22 +27,22 @@ Profiles are in `%LOCALAPPDATA%\Colony-NX` on Windows, `~/Library/Application Su
 
 The checkout contains the builder, local adaptation code, artwork converter and [Switch platform sources](../port/). The native Switch host is reused from a verified runtime. The ARM64 toolchain and generated native link inputs are separate.
 
-1. Export `runtime/host-b3.zip` from the [Beta 3 Windows installer](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.25-beta.3/Colony-NX-Installer.exe) or any compatible Beta 3 CLI. There is no need to point this step at a game. On Windows, verify the Beta 3 executable before running it.
+1. Export `runtime/host-b4.zip` from the [Beta 4 Windows installer](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.26-beta.4/Colony-NX-Installer.exe) or any compatible Beta 4 CLI. There is no need to point this step at a game. On Windows, verify the Beta 4 executable before running it.
 
 ```powershell
 $installer = (Resolve-Path .\Colony-NX-Installer.exe).Path
-if ((Get-FileHash $installer).Hash -ne 'a5793157d4c2888351c2e7e06e79fa0786c87848de4ada53ec259a40125d3356') { throw 'Unexpected installer' }
+if ((Get-FileHash $installer).Hash -ne '22f3ce86b02bff5e9f65047aab3c449f9be59c23af866c4fa7f3c2ffde1ae441') { throw 'Unexpected installer' }
 New-Item -ItemType Directory -Path runtime -Force | Out-Null
-& $installer --export-runtime runtime/host-b3.zip | Out-Host
+& $installer --export-runtime runtime/host-b4.zip | Out-Host
 if ($LASTEXITCODE) { throw 'Runtime export failed' }
 ```
 
-On Linux and macOS, use `mkdir -p runtime` and `./colony-nx --export-runtime runtime/host-b3.zip`. The output must be a new file. Its SHA-256 is `17df1eaf2e67dfc1538ece300f0f9d723dedaa63773a71b4fd0d8d9e7ed9f712`.
+On Linux and macOS, use `mkdir -p runtime` and `./colony-nx --export-runtime runtime/host-b4.zip`. The output must be a new file. Its SHA-256 is `63a3399558b07e3318d4a58a83876adb21409f6d78870f95885d6c825106c338`.
 
 2. Restore the locked dependencies and publish the target. The build used SDK 10.0.405. Replace `linux-x64` with `linux-arm64`, `osx-arm64`, `osx-x64` or `win-x64` as needed.
 
 ```sh
-python tools/check-runtime.py runtime/host-b3.zip
+python tools/check-runtime.py runtime/host-b4.zip
 dotnet restore src/Colony-NX.csproj --locked-mode
 dotnet restore src/Colony-NX.Cli/Colony-NX.Cli.csproj --locked-mode
 dotnet publish src/Colony-NX.csproj -c Release -r linux-x64 --self-contained true --no-restore -o out/app
@@ -58,9 +58,9 @@ python tests/installer.py out/cli/colony-nx "/path/to/RimWorld"
 python tests/compare_packages.py first.zip second.zip
 ```
 
-The optional flag `--allow-standalone-splash` only accepts the known standalone Beta 3 NRO as a reference. It checks every byte outside the 293,491-byte JPEG slot and verifies the new image dimensions and padding. Ordinary comparisons require all contents to match.
+The optional flag `--allow-standalone-splash` accepts a pinned standalone Beta 4 NRO for either game build. It checks every byte outside that build’s JPEG slot and verifies the new image dimensions and padding. Ordinary comparisons require all contents to match.
 
-The runtime supplies 172 framework libraries, a platform adapter, an artwork helper and empty templates. The builder copies 1,486 files from the local installation and adapts temporary copies of seven assemblies. It verifies all generated entries before moving the ZIP into place. It reads no user saves or Workshop content. The [label generator](../tools/LaunchLabels/) uses Inter to prepare the fixed boot messages. Game artwork comes from the owner's files during packaging.
+The two [build profiles](../src/InstallerCore/GameBuilds.json) share 172 framework libraries and a HOME template. Each profile supplies an adapter, an artwork reader and an empty NRO template. The builder copies 1,467 or 1,486 files and adapts temporary copies of seven assemblies. A different storefront launcher is accepted when the original game assembly and all required files match. The launcher is never run or copied into the package. It verifies all generated entries before moving the ZIP into place. It reads no user saves or Workshop content. The [label generator](../tools/LaunchLabels/) uses Inter to prepare the fixed boot messages. Game artwork comes from the owner's files during packaging.
 
 ## Distribution formats
 
@@ -76,6 +76,8 @@ python tools/packaging/distribute.py out/dist --inventory
 
 The disk-image builder checks the HFS+ tree, readback, file modes, the Applications link and UDIF checksums. The bundles use ad-hoc signing. A Mac is still required to verify Finder, Gatekeeper and the application itself. [Update verification](UPDATE_MANIFEST.md) is separate from Apple signing.
 
+The **Check desktop packages** workflow has two manual options. Use `source` for the locked Windows build or `release` to open the published downloads on Intel and Apple Silicon Macs and on x64 and ARM64 Linux. The release checks verify the archive hashes, compare the CLI and app runtimes, reject an empty game folder and detect a visible window. They run without game files. A complete Switch ZIP still needs your own Windows installation of RimWorld.
+
 ## Source map
 
 | Location | Role |
@@ -83,7 +85,7 @@ The disk-image builder checks the HFS+ tree, readback, file modes, the Applicati
 | [src](../src/) | Avalonia desktop app and build settings |
 | [src/InstallerCore](../src/InstallerCore/) | File checks, local package creation, profiles and signed updates |
 | [src/Colony-NX.Cli](../src/Colony-NX.Cli/) | Command-line entry point |
-| [src/Patches](../src/Patches/) | Assembly adaptation and comparison of 90,656 method bodies |
+| [src/Patches](../src/Patches/) | Checks 90,692 method bodies for 1.7.5041 and 90,656 for 1.7.5021 |
 | [src/Artwork](../src/Artwork/) | Local texture reader, compiled separately against the owner's Windows installation |
 | [port/apps/game](../port/apps/game/) | Switch lifecycle, input, menus, save handling, audio and presentation |
 | [port/platform](../port/platform/) | Controller, touch, rendering, storage and audio interfaces |

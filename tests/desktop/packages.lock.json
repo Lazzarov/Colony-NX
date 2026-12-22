@@ -213,7 +213,7 @@
           "Avalonia.Desktop": "[12.2.2, )",
           "Avalonia.Fonts.Inter": "[12.2.2, )",
           "Avalonia.Themes.Fluent": "[12.2.2, )",
-          "Colony-NX.InstallerCore": "[0.20.25-beta.3, )"
+          "Colony-NX.InstallerCore": "[0.20.26-beta.4, )"
         }
       },
       "colony-nx.installercore": {

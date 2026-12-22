@@ -1,6 +1,7 @@
 """Compare every extracted byte and all paths, independently of ZIP compression."""
 import argparse
 import hashlib
+import json
 from pathlib import Path
 import zipfile
 
@@ -14,14 +15,17 @@ def inventory(path):
                 raise ValueError(f"Unsafe or duplicate path {name!r}")
             with source.open(file) as data:
                 result[name] = file.file_size, hashlib.file_digest(data, "sha256").hexdigest()
-        if len(result) != 1669 or {name.split("/")[0] for name in result} != {"switch", "RimWorld.nsp"}:
+        if len(result) not in {b["SourceFiles"] + 176 for b in BUILDS} or {name.split("/")[0] for name in result} != {"switch", "RimWorld.nsp"}:
             raise ValueError("Unexpected Core layout")
         return result
 
 
 NRO = "switch/RimWorld-NX/RimWorld.nro"
-STANDALONE_SHA256 = "9863c2565911910655250b7e88c24ccc38b3e8dbfc9c762736ff7737eed4131d"
-START, LENGTH = 16742720, 293491
+BUILDS = json.loads((Path(__file__).resolve().parents[1] / "src/InstallerCore/GameBuilds.json").read_bytes())
+STANDALONE = {
+    "1.7.5041.1065": "f6954d826577ec1f95088df48051d99b83f3655d97d18c4ea67d7e1f49daf1f8",
+    "1.7.5021.1365": "9ed80e4b3212c7bd30072771dcc54767390b4ea5815e7b002719a3a725648b9c"
+}
 
 
 def verify_splash(reference, candidate):
@@ -29,11 +33,14 @@ def verify_splash(reference, candidate):
         before = archive.read(NRO)
     with zipfile.ZipFile(candidate) as archive:
         after = archive.read(NRO)
-    if hashlib.sha256(before).hexdigest() != STANDALONE_SHA256:
-        raise ValueError("The reference must contain the verified standalone Beta 3 NRO")
-    if before[:START] != after[:START] or before[START + LENGTH:] != after[START + LENGTH:]:
+    digest = hashlib.sha256(before).hexdigest()
+    profile = next((b for b in BUILDS if STANDALONE[b["AssemblyVersion"]] == digest), None)
+    if not profile:
+        raise ValueError("The reference must contain a verified standalone Beta 4 NRO")
+    start, length = profile["SplashOffset"], profile["SplashCapacity"]
+    if before[:start] != after[:start] or before[start + length:] != after[start + length:]:
         raise ValueError("NRO changed outside the launch artwork slot")
-    data = after[START:START + LENGTH]
+    data = after[start:start + length]
     end = data.find(b"\xff\xd9") + 2
     if not data.startswith(b"\xff\xd8") or end < 4 or any(data[end:]):
         raise ValueError("Expected one launch JPEG followed by zero padding")

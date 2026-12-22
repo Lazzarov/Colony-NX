@@ -24,7 +24,7 @@ internal static class BuildSession
         profile.GameDirectory = game;
         profile.OutputZip = output;
         profile.LastGame = version;
-        profile.LastPortBuild = ReleaseInfo.PortBuild;
+        profile.LastPortBuild = SupportedGame.Find(version)!.PortBuild;
         profile.LastPackageVersion = ReleaseInfo.Version;
         profile.LastBuildUtc = DateTimeOffset.UtcNow;
         try { store?.Save(profile); }

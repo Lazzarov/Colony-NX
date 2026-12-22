@@ -21,6 +21,7 @@ bool opened,attempted;
 constexpr unsigned track=264;
 unsigned completed;
 u64 lastDraw;
+
 void open() noexcept {
     attempted=true;
     auto decode=reinterpret_cast<Decode>(nxImageResolve("stb","stbi_load_from_memory"));
@@ -94,6 +95,5 @@ void error(Stage stage) noexcept {
 }
 }
 
-extern "C" void nxLaunchGame() { nxlaunch::show(nxlaunch::Stage::RimWorld); }
 extern "C" void nxLaunchFailed() { nxlaunch::error(nxlaunch::Stage::Startup); }
 extern "C" void nxLaunchStorageFailed() { nxlaunch::error(nxlaunch::Stage::Storage); }
