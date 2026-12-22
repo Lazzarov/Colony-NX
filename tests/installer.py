@@ -1,6 +1,7 @@
 """Exercise a self-contained GUI or CLI package in an isolated folder (Python 3.11+)."""
 import argparse
 import hashlib
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -14,6 +15,22 @@ from compare_packages import BUILDS, compare
 def digest(path):
     with path.open("rb") as f:
         return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def mac_steam_layout(source, root):
+    """Build a local Steam-style .app view without duplicating game bytes."""
+    payload = root / "RimWorld.app" / "Contents" / "MacOS"
+    for item in source.rglob("*"):
+        if not item.is_file():
+            continue
+        relative = item.relative_to(source)
+        target = payload / ("RimWorld" if relative.as_posix() == "RimWorld.exe" else relative)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            os.link(item, target)
+        except OSError:
+            shutil.copyfile(item, target)
+    return root
 
 
 def run(installer, game, reference, allow_standalone_splash):
@@ -53,15 +70,15 @@ def run(installer, game, reference, allow_standalone_splash):
         invoke("--build", test, target, expected=1, contains="RimWorld.exe")
         shutil.copyfile(game / "RimWorld.exe", test / "RimWorld.exe")
         (test / "Version.txt").write_text("1.6", encoding="ascii")
-        invoke("--build", test, target, expected=1, contains=version)
+        invoke("--build", test, target, expected=1, contains="supported RimWorld files")
         shutil.copyfile(game / "Version.txt", test / "Version.txt")
         invoke("--build", test, target, expected=1, contains="Missing game file")
         other = next(b for b in BUILDS if b["Version"] != version)
         (test / "Version.txt").write_text(other["Version"], encoding="ascii")
-        invoke("--build", test, target, expected=1, contains="requires RimWorld")
+        invoke("--build", test, target, expected=1, contains="supported RimWorld files")
         shutil.copyfile(game / "Version.txt", test / "Version.txt")
         (test / "RimWorld.exe").write_bytes(b"other launcher")
-        invoke("--build", test, target, expected=1, contains="requires RimWorld")
+        invoke("--build", test, target, expected=1, contains="supported RimWorld files")
         shutil.copyfile(game / "RimWorld.dll", test / "RimWorld.dll")
         invoke("--build", test, target, expected=1, contains="Missing game file")
         first = test / files[0].get("Source", files[0]["Name"])
@@ -81,6 +98,12 @@ def run(installer, game, reference, allow_standalone_splash):
             result = root / "Проверка сборки.zip"
             invoke("--build", game, result)
             compare(reference, result, allow_standalone_splash)
+            native_root = mac_steam_layout(game, root / "Steam Mac")
+            native_result = root / "Проверка Mac Steam.zip"
+            invoke("probe", native_root)
+            invoke("--build", native_root, native_result)
+            compare(reference, native_result, allow_standalone_splash)
+            print("Steam macOS bundle layout detected and produced the same ZIP.")
         if originals() != before or any(root.glob("*.partial")):
             raise RuntimeError("Game files changed or incomplete output remained")
         print("Original files unchanged. No partial ZIP left behind.")

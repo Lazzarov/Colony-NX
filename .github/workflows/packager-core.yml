@@ -36,8 +36,8 @@ jobs:
       - name: Verify and export the shared runtime
         run: |
           $exe = Join-Path $env:RUNNER_TEMP 'Colony-NX-Installer.exe'
-          Invoke-WebRequest 'https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.26-beta.4/Colony-NX-Installer.exe' -OutFile $exe
-          if ((Get-FileHash $exe -Algorithm SHA256).Hash -ne '22f3ce86b02bff5e9f65047aab3c449f9be59c23af866c4fa7f3c2ffde1ae441') { throw 'Unexpected installer' }
+          Invoke-WebRequest 'https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.26-beta.5/Colony-NX-Installer.exe' -OutFile $exe
+          if ((Get-FileHash $exe -Algorithm SHA256).Hash -ne '93cd0ecb3697a6f4a3889fd0dd708810c64e2cdab9e332a5bb28b1c123cbde1b') { throw 'Unexpected installer' }
           New-Item -ItemType Directory -Path runtime | Out-Null
           & $exe --export-runtime runtime/host-b4.zip | Out-Host
           if ($LASTEXITCODE) { throw 'Runtime export failed' }

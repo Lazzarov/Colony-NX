@@ -114,11 +114,11 @@ public sealed partial class MainWindow : Window
     {
         Subtitle.Text = T("RimWorld package builder", "Сборщик пакетов RimWorld");
         SourceTitle.Text = T("RimWorld folder", "Папка RimWorld");
-        SourceHint.Text = T($"Choose the Windows game folder ({SupportedGame.ShortVersions}).",
-            $"Выберите папку игры для Windows ({SupportedGame.ShortVersions}).");
+        SourceHint.Text = T($"Choose a Steam game folder ({SupportedGame.ShortVersions}).",
+            $"Выберите папку игры из Steam ({SupportedGame.ShortVersions}).");
         OutputTitle.Text = T("Output ZIP", "Архив ZIP");
         OutputHint.Text = T("Save the ZIP outside your game folder.", "Сохраните ZIP за пределами папки игры.");
-        GameFolder.PlaceholderText = T("Folder containing RimWorld.exe", "Папка с RimWorld.exe");
+        GameFolder.PlaceholderText = T("Steam RimWorld folder or folder containing RimWorld.exe", "Папка Steam RimWorld или папка с RimWorld.exe");
         OutputPath.PlaceholderText = T("Choose a new ZIP file", "Выберите имя нового ZIP");
         BrowseGame.Content = BrowseOutput.Content = T("Browse", "Обзор");
         ChecksTitle.Text = T("Checks", "Проверка");
@@ -214,7 +214,7 @@ public sealed partial class MainWindow : Window
         PackageIcon.IsVisible = true;
         Progress.IsIndeterminate = scanning != null;
         Progress.Value = 0;
-        if (Source.Length == 0) Status(T("Select the folder containing RimWorld.exe.", "Выберите папку с RimWorld.exe."));
+        if (Source.Length == 0) Status(T("Select the Steam RimWorld folder or a folder containing RimWorld.exe.", "Выберите папку Steam RimWorld или папку с RimWorld.exe."));
         else if (gameError != null) Status(Describe(gameError), false);
         else if (game is { CanBuild: false })
         {
@@ -222,8 +222,8 @@ public sealed partial class MainWindow : Window
             var message = changed
                 ? T($"RimWorld changed to {game.Current?.Version}. Keep your last ZIP until the port supports it.",
                     $"RimWorld обновилась до {game.Current?.Version}. Используйте прежний ZIP до выхода совместимого порта.")
-                : T($"Found {game.Current?.Version}. Select an unmodified Windows copy of RimWorld {SupportedGame.ShortVersions}.",
-                    $"Найдена версия {game.Current?.Version}. Выберите исходную копию RimWorld {SupportedGame.ShortVersions} для Windows.");
+                : T($"Found {game.Current?.Version}. Select an unmodified Steam copy of RimWorld {SupportedGame.ShortVersions}.",
+                    $"Найдена версия {game.Current?.Version}. Выберите исходную копию RimWorld {SupportedGame.ShortVersions} из Steam.");
             Status(message, false);
         }
         else if (scanning != null) Status(T("Checking game files…", "Проверяю файлы игры…"));
@@ -264,7 +264,7 @@ public sealed partial class MainWindow : Window
     private string Describe(Exception error) => error.GetBaseException() switch
     {
         BuildError ex when Russian => ex.Russian,
-        FileNotFoundException when Russian => "Выберите папку с RimWorld.exe и Version.txt.",
+        FileNotFoundException when Russian => "Выберите папку Steam RimWorld или папку с RimWorld.exe и Version.txt.",
         UnauthorizedAccessException when Russian => "Нет доступа к файлу или папке. Проверьте права доступа.",
         _ => error.GetBaseException().Message
     };

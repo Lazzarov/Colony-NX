@@ -1,7 +1,7 @@
 set -euo pipefail
 
-version=0.20.26-beta.4
-checksums=0c521b9bc3ec43c3461a386325fc01f523fcd6a4bf5ef66bc0a4d8e94be370e5
+version=0.20.26-beta.5
+checksums=e4d935caea25f9deadc6d1eef8b7b5a4a3b20e78931b122f46cc484e10862e75
 repo=https://github.com/Lazzarov/Colony-NX
 release="$repo/releases/download/v$version"
 download() {

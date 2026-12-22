@@ -52,9 +52,21 @@ internal sealed class PackageBuilder(bool russian, IProgress<BuildProgress>? pro
         return Path.TrimEndingDirectorySeparator(directory.FullName);
     }
 
+    // Steam's macOS depot stores the managed game files inside RimWorld.app.
+    // Keep the path the user selected for preferences, while resolving the
+    // bundle's Contents/MacOS directory for probing and packaging.
+    internal static string SourceRoot(string path)
+    {
+        string root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+        string app = root.EndsWith(".app", StringComparison.OrdinalIgnoreCase)
+            ? root : Path.Combine(root, "RimWorld.app");
+        string payload = Path.Combine(app, "Contents", "MacOS");
+        return File.Exists(Path.Combine(payload, "Version.txt")) ? payload : root;
+    }
+
     internal static string SourcePath(string game, string relative)
     {
-        string path = game;
+        string path = SourceRoot(game);
         foreach (var part in relative.Split('/'))
         {
             path = Path.Combine(path,part);
@@ -72,8 +84,8 @@ internal sealed class PackageBuilder(bool russian, IProgress<BuildProgress>? pro
         try
         {
             if (stream.Length != size || Hash(stream) != digest)
-                throw new BuildError($"The file {name} differs from the supported Windows build ({build.Version}). Verify the game files.",
-                    $"Файл {name} отличается от версии для Windows {build.Version}. Проверьте целостность игры.");
+                throw new BuildError($"The file {name} differs from the supported RimWorld build ({build.Version}). Verify the game files.",
+                    $"Файл {name} отличается от поддерживаемой версии RimWorld {build.Version}. Проверьте целостность игры.");
             stream.Position = 0;
             return stream;
         }
@@ -101,17 +113,17 @@ internal sealed class PackageBuilder(bool russian, IProgress<BuildProgress>? pro
         try { snapshot = GameVersionProbe.Read(game); }
         catch (FileNotFoundException)
         {
-            throw new BuildError("Select the folder containing RimWorld.exe and Version.txt.",
-                "Выберите папку, где лежат RimWorld.exe и Version.txt.");
+            throw new BuildError("Select the Steam RimWorld folder or a folder containing RimWorld.exe and Version.txt.",
+                "Выберите папку Steam RimWorld или папку с RimWorld.exe и Version.txt.");
         }
         catch (DirectoryNotFoundException)
         {
-            throw new BuildError("Select the folder containing RimWorld.exe and Version.txt.",
-                "Выберите папку, где лежат RimWorld.exe и Version.txt.");
+            throw new BuildError("Select the Steam RimWorld folder or a folder containing RimWorld.exe and Version.txt.",
+                "Выберите папку Steam RimWorld или папку с RimWorld.exe и Version.txt.");
         }
         if (!SupportedGame.Matches(snapshot))
-            throw new BuildError($"This beta requires RimWorld {Version} for Windows.",
-                $"Выберите RimWorld {SupportedGame.ShortVersions} для Windows.");
+            throw new BuildError($"This beta requires the supported RimWorld files {SupportedGame.ShortVersions}.",
+                $"Выберите поддерживаемые файлы RimWorld {SupportedGame.ShortVersions}.");
         return snapshot;
     }
 

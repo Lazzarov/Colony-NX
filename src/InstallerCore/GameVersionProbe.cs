@@ -6,16 +6,18 @@ public static class GameVersionProbe
 {
     public static GameVersionSnapshot Read(string gameDirectory)
     {
-        string root = PackageBuilder.LocalFolder(gameDirectory);
+        string selected = PackageBuilder.LocalFolder(gameDirectory);
+        string root = PackageBuilder.SourceRoot(selected);
         string versionPath = Path.Combine(root, "Version.txt");
         string executablePath = Path.Combine(root, "RimWorld.exe");
-        if (!File.Exists(executablePath) && (Directory.Exists(Path.Combine(root, "RimWorld.app")) ||
-            root.EndsWith(".app", StringComparison.OrdinalIgnoreCase) || File.Exists(Path.Combine(root, "RimWorld.x86_64")) ||
-            File.Exists(Path.Combine(root, "RimWorld"))))
-            throw new BuildError("This is a native Mac or Linux installation. Choose the Windows game files, even when building on Mac or Linux.",
-                "Выбрана версия игры для Mac или Linux. Для сборки на любой системе нужны файлы игры для Windows.");
+        if (!File.Exists(executablePath))
+        {
+            string native = new[] { "RimWorld", "RimWorld.x86_64" }
+                .Select(name => Path.Combine(root, name)).FirstOrDefault(File.Exists) ?? "";
+            if (native.Length != 0) executablePath = native;
+        }
         if (!File.Exists(versionPath) || !File.Exists(executablePath))
-            throw new FileNotFoundException("Choose the folder containing RimWorld.exe and Version.txt.");
+            throw new FileNotFoundException("Choose a Steam RimWorld folder or a folder containing RimWorld.exe and Version.txt.");
         PackageBuilder.Regular(versionPath);
         PackageBuilder.Regular(executablePath);
         using var versionStream = File.OpenRead(versionPath);
@@ -44,9 +46,9 @@ public static class GameVersionProbe
         var build = SupportedGame.Find(current);
         if (build == null)
             return new(GameUpdateState.Unsupported, current,
-                $"This installation ({current.Version}) does not match RimWorld {SupportedGame.Version} for Windows. Keep your previous ZIP.");
+                $"This installation ({current.Version}) does not match the supported RimWorld files {SupportedGame.Version}. Keep your previous ZIP.");
         if (profile.LastGame is null)
-            return new(GameUpdateState.Initial, current, "Compatible Windows game build.");
+            return new(GameUpdateState.Initial, current, "Compatible Steam game build.");
         if (SupportedGame.Find(profile.LastGame) != build)
             return new(GameUpdateState.NewBuildDetected, current, "RimWorld has changed since your last ZIP. Rebuild to use this version.");
         if (profile.LastPortBuild != build.PortBuild)

@@ -15,7 +15,7 @@ Extract the CLI archive for your system. Run the following in a terminal, replac
 ./colony-nx rebuild
 ```
 
-- `probe <folder>` reads the version and hashes the Windows launcher and game assembly. `check` verifies all 1,474 inputs for 1.7.5041 rev1065 or 1,493 for 1.7.5021 rev1365. This release needs the Windows game files on every host.
+- `probe <folder>` reads the version and hashes the launcher and game assembly. `check` verifies all 1,474 inputs for 1.7.5041 rev1065 or 1,493 for 1.7.5021 rev1365. On macOS, pass the Steam `RimWorld` folder or its `RimWorld.app` bundle. The managed files are resolved from `Contents/MacOS`.
 - `build` saves the paths and version after verifying the output ZIP. `rebuild` uses that folder and chooses a new filename next to the previous ZIP. You can append a separate profile JSON path to `build`, `rebuild`, `profile` or `check`.
 - `--build <folder> <new.zip>` creates the ZIP without reading or writing preferences. Progress goes to standard error. Press Ctrl+C to cancel.
 - `updates beta` checks for new versions. `updates stable` ignores beta tags. Append `--download` to save a verified package. `updates cached` looks for the newest valid CLI package already downloaded.
@@ -76,7 +76,7 @@ python tools/packaging/distribute.py out/dist --inventory
 
 The disk-image builder checks the HFS+ tree, readback, file modes, the Applications link and UDIF checksums. The bundles use ad-hoc signing. A Mac is still required to verify Finder, Gatekeeper and the application itself. [Update verification](UPDATE_MANIFEST.md) is separate from Apple signing.
 
-The **Check desktop packages** workflow has two manual options. Use `source` for the locked Windows build or `release` to open the published downloads on Intel and Apple Silicon Macs and on x64 and ARM64 Linux. The release checks verify the archive hashes, compare the CLI and app runtimes, reject an empty game folder and detect a visible window. They run without game files. A complete Switch ZIP still needs your own Windows installation of RimWorld.
+The **Check desktop packages** workflow has two manual options. Use `source` for the locked Windows build or `release` to open the published downloads on Intel and Apple Silicon Macs and on x64 and ARM64 Linux. The release checks verify the archive hashes, compare the CLI and app runtimes, reject an empty game folder and detect a visible window. They run without game files. A complete Switch ZIP still needs your own supported Steam installation of RimWorld.
 
 ## Source map
 
@@ -86,7 +86,7 @@ The **Check desktop packages** workflow has two manual options. Use `source` for
 | [src/InstallerCore](../src/InstallerCore/) | File checks, local package creation, profiles and signed updates |
 | [src/Colony-NX.Cli](../src/Colony-NX.Cli/) | Command-line entry point |
 | [src/Patches](../src/Patches/) | Checks 90,692 method bodies for 1.7.5041 and 90,656 for 1.7.5021 |
-| [src/Artwork](../src/Artwork/) | Local texture reader, compiled separately against the owner's Windows installation |
+| [src/Artwork](../src/Artwork/) | Local texture reader, compiled separately against the owner's game installation |
 | [port/apps/game](../port/apps/game/) | Switch lifecycle, input, menus, save handling, audio and presentation |
 | [port/platform](../port/platform/) | Controller, touch, rendering, storage and audio interfaces |
 | [licenses](../licenses/) | Component attribution and license texts |

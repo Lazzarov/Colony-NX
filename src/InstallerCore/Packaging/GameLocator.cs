@@ -4,8 +4,12 @@ namespace ColonyNX;
 
 internal static class GameLocator
 {
-    internal static string Find() => Core.SteamGameLocator.FindCandidates()
-        .FirstOrDefault(path => File.Exists(Path.Combine(path, "RimWorld.exe"))) ?? "";
+    internal static string Find()
+    {
+        var candidates = Core.SteamGameLocator.FindCandidates();
+        return candidates.FirstOrDefault(path => File.Exists(Path.Combine(path, "RimWorld.exe")))
+            ?? candidates.FirstOrDefault() ?? "";
+    }
 
     private static string Downloads()
     {

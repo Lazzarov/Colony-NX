@@ -15,13 +15,13 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Lazzarov/Colony-NX/releases/tag/v0.20.26-beta.4">Beta 4 · 0.20.26</a> &nbsp;·&nbsp;
+  <a href="https://github.com/Lazzarov/Colony-NX/releases/tag/v0.20.26-beta.5">Beta 5 · 0.20.26</a> &nbsp;·&nbsp;
   <a href="#installation">Installation</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
   <a href="docs/README.ru.md">Русский</a>
 </p>
 
-**Use your own Windows copy of RimWorld 1.7.5041 rev1065 or 1.7.5021 rev1365.** The builder runs on Windows, macOS and Linux. It needs the Windows game files on every platform. The downloads contain no game files or DLC.
+**Use your own Steam copy of RimWorld 1.7.5041 rev1065 or 1.7.5021 rev1365.** The builder runs on Windows, macOS and Linux. On macOS, select the Steam `RimWorld` folder or its `RimWorld.app` bundle. The downloads contain no game files or DLC.
 
 [![Three colonists and their first potato field, captured on Nintendo Switch](media/colony.png)](media/colony.png)
 
@@ -35,21 +35,21 @@
 
 | Platform | Desktop app | CLI |
 | --- | --- | --- |
-| Windows x64 | [EXE](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.26-beta.4/Colony-NX-Installer.exe) | [ZIP](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.26-beta.4/Colony-NX-CLI-win-x64.zip) |
-| macOS · Apple Silicon | [DMG](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.26-beta.4/Colony-NX-osx-arm64.dmg) | [tar.gz](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.26-beta.4/Colony-NX-CLI-osx-arm64.tar.gz) |
-| macOS · Intel | [DMG](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.26-beta.4/Colony-NX-osx-x64.dmg) | [tar.gz](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.26-beta.4/Colony-NX-CLI-osx-x64.tar.gz) |
-| Linux x64 | [tar.gz](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.26-beta.4/Colony-NX-linux-x64.tar.gz) | [tar.gz](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.26-beta.4/Colony-NX-CLI-linux-x64.tar.gz) |
-| Linux ARM64 | [tar.gz](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.26-beta.4/Colony-NX-linux-arm64.tar.gz) | [tar.gz](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.26-beta.4/Colony-NX-CLI-linux-arm64.tar.gz) |
+| Windows x64 | [EXE](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.26-beta.5/Colony-NX-Installer.exe) | [ZIP](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.26-beta.5/Colony-NX-CLI-win-x64.zip) |
+| macOS · Apple Silicon | [DMG](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.26-beta.5/Colony-NX-osx-arm64.dmg) | [tar.gz](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.26-beta.5/Colony-NX-CLI-osx-arm64.tar.gz) |
+| macOS · Intel | [DMG](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.26-beta.5/Colony-NX-osx-x64.dmg) | [tar.gz](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.26-beta.5/Colony-NX-CLI-osx-x64.tar.gz) |
+| Linux x64 | [tar.gz](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.26-beta.5/Colony-NX-linux-x64.tar.gz) | [tar.gz](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.26-beta.5/Colony-NX-CLI-linux-x64.tar.gz) |
+| Linux ARM64 | [tar.gz](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.26-beta.5/Colony-NX-linux-arm64.tar.gz) | [tar.gz](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.26-beta.5/Colony-NX-CLI-linux-arm64.tar.gz) |
 
-On macOS, open the DMG and drag **Colony-NX** to **Applications**. The app is ad-hoc signed and has not been notarized by Apple. On Linux, extract the archive and run `Colony-NX`. Run `./install-desktop.sh` if you want an entry in your application menu.
+On macOS, open the DMG and drag **Colony-NX** to **Applications**. The app is ad-hoc signed and has not been notarized by Apple, so macOS may require **Open Anyway** on the first launch. On Linux, extract the archive and run `Colony-NX`. Run `./install-desktop.sh` if you want an entry in your application menu.
 
-[CLI commands](docs/BUILD.md#command-line) · [Checksums](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.26-beta.4/SHA256SUMS)
+[CLI commands](docs/BUILD.md#command-line) · [Checksums](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.26-beta.5/SHA256SUMS)
 
 ## Installation
 
 You'll need a homebrew-capable Switch, DBI for the HOME shortcut and about 1 GB free on your microSD card. If you're updating, back up `/switch/RimWorld-NX/User/` first.
 
-1. Open the builder and select the folder containing `RimWorld.exe` and `Version.txt`. Colony-NX checks your Steam libraries and remembers the folder after a successful build.
+1. Open the builder and select the Steam `RimWorld` folder. Colony-NX checks your Steam libraries and remembers the folder after a successful build. On macOS, the managed files are read from `RimWorld.app/Contents/MacOS` automatically.
 2. Choose a new ZIP filename and click **Create ZIP**. After verification, click **Open folder**. Your game and existing ZIPs stay intact.
 3. Extract the ZIP to the **root of your microSD card**. Merge the `switch` folder with the one already there. Keep the existing `User` folder.
 4. In DBI, select `RimWorld.nsp` and press **X → Install**. Skip this step if the Colony-NX shortcut is already installed. Launch **RimWorld** from HOME. The first launch can take around two minutes.
