@@ -2,12 +2,22 @@ name: Check desktop packages
 
 on:
   workflow_dispatch:
+    inputs:
+      test:
+        description: Which packages should be checked?
+        type: choice
+        required: true
+        default: source
+        options:
+          - source
+          - mac-release
 
 permissions:
   contents: read
 
 jobs:
   verify:
+    if: inputs.test == 'source'
     runs-on: windows-latest
     timeout-minutes: 30
     defaults:
@@ -51,3 +61,25 @@ jobs:
             dotnet publish src/Colony-NX.Cli/Colony-NX.Cli.csproj --no-restore -c Release -r $rid --self-contained true -o "out/$rid/cli"
             if ($LASTEXITCODE) { throw "CLI publish failed for $rid" }
           }
+
+  mac-release:
+    if: inputs.test == 'mac-release'
+    name: Open released DMG on ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify the Mac application and CLI
+        env:
+          TARGET_ARCH: ${{ matrix.arch }}
+        run: bash tests/released-mac.sh "$TARGET_ARCH"
