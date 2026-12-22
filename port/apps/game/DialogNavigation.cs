@@ -8,8 +8,25 @@ namespace Nx.Game
 {
     public static partial class GameInput
     {
-        public static float MenuPanelOffset() =>
-            Math.Max(50f,550f/2+73+50+8-UI.screenHeight*.5f);
+        public static int MinimumLayoutWidth() =>
+            Screen.width==1280 && Screen.height==720 && UI.screenHeight>=480 &&
+            Prefs.UIScale>=1f && Prefs.UIScale<=1.5f ? 853 : 1024;
+
+        public static float MenuPanelOffset()
+        {
+            float height=UI.screenHeight;
+            float top=Math.Min(131f,height-393f);
+            return Math.Max(50f,275f+top-height*.5f);
+        }
+
+        public static float TranslationPanelTop() => Math.Clamp(UI.screenHeight-387f,100f,137f);
+        public static float TranslationPanelHeight() => Math.Clamp(UI.screenHeight-TranslationPanelTop()-112f,160f,400f);
+        public static float MenuPanelMargin() => Math.Min(30f,UI.screenWidth-450f-436f);
+        public static float MenuTitleScale() => Math.Clamp((UI.screenHeight-437f)/
+            (146f*Math.Min(1f,UI.screenWidth/1032f)),.35f,.5f);
+        public static int MenuLogoRight() =>
+            (int)(UI.screenWidth-Math.Min(UI.screenWidth,1032)*MenuTitleScale()-54f);
+
         public static bool ShowLearningReadout()
         {
             if (!TutorSystem.AdaptiveTrainingEnabled) return false;
@@ -24,6 +41,7 @@ namespace Nx.Game
             }
             return true;
         }
+
         public static void FitDialog(object candidate)
         {
             if (candidate is not Window window || window is ImmediateWindow or MainTabWindow ||
@@ -89,6 +107,7 @@ namespace Nx.Game
                 return MainButtonDefOf.Menu.TabWindow;
             return null;
         }
+
         static Rect DeviceRect(Rect box)
         {
             var backend=UnityStubs.Gui.GuiBackend.Current;

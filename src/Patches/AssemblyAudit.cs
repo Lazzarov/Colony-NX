@@ -14,7 +14,7 @@ public static partial class GamePatch
         var after=b.GetTypes().ToArray();
         Check(before.Length==after.Length && a.Assembly.Name.FullName==b.Assembly.Name.FullName,"Type set");
         int checkedBodies=0,services=0,steamNotice=0,saveCalls=0,xmlLocals=0,xmlCalls=0,buttons=0,timers=0,lists=0,layouts=0;
-        int labels=0,workshopMenus=0;
+        int labels=0,workshopMenus=0,layoutMask=0;
         for (int i=0;i<before.Length;i++) {
             var x=before[i];
             var y=after[i];
@@ -100,6 +100,9 @@ public static partial class GamePatch
                 for (int k=0;removed==0 && k<first.Instructions.Count;k++) {
                     var r=first.Instructions[k];
                     var s=second.Instructions[k+prefix];
+                    if ((m.Name=="MainMenuOnGUI" || m.Name=="LearningReadoutOnGUI" ||
+                         (m.Name=="Update" && m.DeclaringType.FullName=="RimWorld.ResolutionUtility")) &&
+                        AuditLayout(m,r,s,ref layoutMask)) continue;
                     if (suffix!=0 && k==first.Instructions.Count-1) {
                         Check(s.Offset==r.Offset+delta && s==second.Instructions[^(suffix+1)] &&
                               r.OpCode==OpCodes.Ret,"Adapted return");
@@ -148,6 +151,7 @@ public static partial class GamePatch
         Check(labels==(1<<LabelSites.Length)-1 && services==1 && steamNotice==1 && workshopMenus==2 &&
               buttons==1 && lists==1 && layouts==1 && timers==1 && saveCalls==SaveSites.Length && xmlLocals==1 && xmlCalls==3 &&
               checkedBodies>1000,"Missing platform calls");
+        Check(layoutMask==255,"Missing 720p layout hooks");
         return checkedBodies;
     }
 

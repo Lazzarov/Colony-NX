@@ -32,6 +32,10 @@
 *.xci
 *.p12
 *.key
+*.dpapi
+*.dmg
+*.tar.gz
+*.app/
 *.bak
 .env
 .env.*

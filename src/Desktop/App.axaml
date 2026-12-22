@@ -1,0 +1,113 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="ColonyNX.DesktopApp" RequestedThemeVariant="Dark">
+  <Application.Resources>
+    <SolidColorBrush x:Key="Canvas">#0E1523</SolidColorBrush>
+    <SolidColorBrush x:Key="Panel">#151F30</SolidColorBrush>
+    <SolidColorBrush x:Key="Stroke">#364760</SolidColorBrush>
+    <SolidColorBrush x:Key="Ink">#F1F4FA</SolidColorBrush>
+    <SolidColorBrush x:Key="Muted">#ABBAD1</SolidColorBrush>
+    <SolidColorBrush x:Key="Gold">#FBC052</SolidColorBrush>
+    <SolidColorBrush x:Key="Success">#6EDB96</SolidColorBrush>
+    <SolidColorBrush x:Key="Warning">#FF978A</SolidColorBrush>
+  </Application.Resources>
+  <Application.Styles>
+    <FluentTheme />
+    <Style Selector="Window">
+      <Setter Property="Background" Value="{StaticResource Canvas}"/>
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="FontFamily" Value="avares://Avalonia.Fonts.Inter/Assets#Inter"/>
+      <Setter Property="FontSize" Value="15"/>
+    </Style>
+    <Style Selector="TextBlock.hint">
+      <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="LineHeight" Value="20"/>
+    </Style>
+    <Style Selector="TextBlock.label">
+      <Setter Property="FontSize" Value="18"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+    <Style Selector="TextBlock.check">
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style Selector="Button">
+      <Setter Property="Background" Value="{StaticResource Panel}"/>
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="BorderBrush" Value="#6A7D99"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="MinHeight" Value="40"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="CornerRadius" Value="7"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="Padding" Value="16,7"/>
+      <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="Button.browse">
+      <Setter Property="BorderBrush" Value="{StaticResource Gold}"/>
+      <Setter Property="MinWidth" Value="104"/>
+    </Style>
+    <Style Selector="Button.browse:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#273449"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Gold}"/>
+    </Style>
+    <Style Selector="Button.primary">
+      <Setter Property="FontSize" Value="18"/>
+      <Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="Foreground" Value="#14191F"/>
+      <Setter Property="Background" Value="{StaticResource Gold}"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="MinHeight" Value="52"/>
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+    </Style>
+    <Style Selector="Button.primary:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#FFD280"/>
+      <Setter Property="Foreground" Value="#111924"/>
+    </Style>
+    <Style Selector="Button.primary:pressed /template/ ContentPresenter">
+      <Setter Property="Background" Value="#E3A540"/>
+      <Setter Property="Foreground" Value="#111924"/>
+    </Style>
+    <Style Selector="Button.primary:disabled /template/ ContentPresenter">
+      <Setter Property="Background" Value="#3A414C"/>
+      <Setter Property="Foreground" Value="#B2BACA"/>
+    </Style>
+    <Style Selector="Button.link">
+      <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Padding" Value="6,5"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="MinHeight" Value="30"/>
+      <Setter Property="FontWeight" Value="Medium"/>
+      <Setter Property="FontSize" Value="13"/>
+    </Style>
+    <Style Selector="Button.link:pointerover /template/ ContentPresenter">
+      <Setter Property="Foreground" Value="{StaticResource Gold}"/>
+      <Setter Property="Background" Value="#182333"/>
+    </Style>
+    <Style Selector="TextBox">
+      <Setter Property="CornerRadius" Value="7"/>
+      <Setter Property="MinHeight" Value="40"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="BorderBrush" Value="#556781"/>
+      <Setter Property="Background" Value="#182335"/>
+      <Setter Property="Padding" Value="11,6"/>
+      <Setter Property="FontSize" Value="14"/>
+    </Style>
+    <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
+      <Setter Property="BorderBrush" Value="{StaticResource Gold}"/>
+      <Setter Property="Background" Value="#131E31"/>
+    </Style>
+    <Style Selector="ComboBox">
+      <Setter Property="Background" Value="{StaticResource Panel}"/>
+      <Setter Property="CornerRadius" Value="7"/>
+      <Setter Property="BorderBrush" Value="#526580"/>
+      <Setter Property="MinHeight" Value="38"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+  </Application.Styles>
+</Application>

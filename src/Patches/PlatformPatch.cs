@@ -8,7 +8,7 @@ public static partial class GamePatch
 {
     static void MeshPipelines(ModuleDefinition a,string output)
     {
-        using var platform=ModuleDefinition.ReadModule(Path.Combine(Path.GetDirectoryName(output),"Nx.Game.dll"));
+        using var platform=OpenAdapter(output);
         const string mesh="Waylith.Rendering.MeshPipelineCache",adapter="Nx.Game.PipelineStore";
         const string handle="Brutal.VulkanApi.VkPipelineCache";
         foreach (var (method,count,offset,name,args) in new[]{
@@ -30,7 +30,7 @@ public static partial class GamePatch
 
     static void FrameSleep(ModuleDefinition a,string output)
     {
-        using var platform=ModuleDefinition.ReadModule(Path.Combine(Path.GetDirectoryName(output),"Nx.Game.dll"));
+        using var platform=OpenAdapter(output);
         var target=Method(platform,"Nx.Game.PlatformServices","SleepForFrame","System.Void",1);
         var sleep=Method(a,"Waylith.PlatformSpecific.FrameSleep","SleepNative","System.Void",1);
         var code=sleep.Body.Instructions;
@@ -47,7 +47,7 @@ public static partial class GamePatch
 
     static void ForegroundTime(ModuleDefinition a,string output)
     {
-        using var platform=ModuleDefinition.ReadModule(Path.Combine(Path.GetDirectoryName(output),"Nx.Game.dll"));
+        using var platform=OpenAdapter(output);
         var adjust=Method(platform,"Nx.Game.GameInput","ActiveFrameSeconds","System.Single",1);
         var frame=Method(a,"Waylith.EngineApplication","BeginFrame","System.Void",2);
         var code=frame.Body.Instructions;
@@ -64,7 +64,7 @@ public static partial class GamePatch
 
     static void Presentation(ModuleDefinition a,string output)
     {
-        using var platform=ModuleDefinition.ReadModule(Path.Combine(Path.GetDirectoryName(output),"Nx.Game.dll"));
+        using var platform=OpenAdapter(output);
         var presented=Method(platform,"Nx.Game.GamePresentation","Presented","System.Void",1);
         var frame=Method(a,"Waylith.Graphics.WindowRenderContext","PresentFrame","Brutal.VulkanApi.VkResult");
         var code=frame.Body.Instructions;
@@ -107,7 +107,7 @@ public static partial class GamePatch
                 Check(ops.Count(i=>i.Operand is MethodReference r && r.Name==prefix+evt)==1,
                       "Missing lifetime callback "+evt);
         }
-        using var platform=ModuleDefinition.ReadModule(Path.Combine(Path.GetDirectoryName(output),"Nx.Game.dll"));
+        using var platform=OpenAdapter(output);
         var report=Method(platform,"Nx.Game.PlatformServices","ReportUnhandled","System.Void",1);
         var unhandled=Method(a,type,"OnUnhandledException","System.Void",2);
         var entry=unhandled.Body.Instructions[0];
@@ -185,7 +185,7 @@ public static partial class GamePatch
 
     static void GuardEntry(ModuleDefinition a,string output)
     {
-        using var platform=ModuleDefinition.ReadModule(Path.Combine(Path.GetDirectoryName(output),"Nx.Game.dll"));
+        using var platform=OpenAdapter(output);
         var report=Method(platform,"Nx.Game.PlatformServices","ReportFailure","System.Int32",1);
         var original=a.EntryPoint;
         Check(original.IsStatic && original.ReturnType.FullName=="System.Int32" &&
@@ -230,7 +230,7 @@ public static partial class GamePatch
               init.Body.ExceptionHandlers[0].CatchType.FullName=="System.DllNotFoundException" &&
               code[0].Operand is FieldReference flag && flag.Name=="initializedInt" &&
               code[2].OpCode==OpCodes.Ret,"Desktop service entry");
-        using var platform=ModuleDefinition.ReadModule(Path.Combine(Path.GetDirectoryName(output),"Nx.Game.dll"));
+        using var platform=OpenAdapter(output);
         var available=Method(platform,"Nx.Game.PlatformServices","HasDesktopClient","System.Boolean");
         var il=init.Body.GetILProcessor();
         var first=code[0];
@@ -284,7 +284,7 @@ public static partial class GamePatch
 
     static void PlatformSteamNotice(ModuleDefinition a,string output)
     {
-        using var platform=ModuleDefinition.ReadModule(Path.Combine(Path.GetDirectoryName(output),"Nx.Game.dll"));
+        using var platform=OpenAdapter(output);
         var suppress=Method(platform,"Nx.Game.PlatformServices","SuppressSteamNotice","System.Boolean");
         var init=Method(a,"Verse.UIRoot_Entry","Init","System.Void");
         var code=init.Body.Instructions;
@@ -333,7 +333,7 @@ public static partial class GamePatch
               extensions[4].Operand as string=="VK_KHR_surface" &&
               extensions[8].Operand as string=="VK_EXT_headless_surface","Offscreen window ABI");
         extensions[8].Operand="VK_NN_vi_surface";
-        using var platform=ModuleDefinition.ReadModule(Path.Combine(Path.GetDirectoryName(output),"Nx.Game.dll"));
+        using var platform=OpenAdapter(output);
         var entry=Method(platform,"Nx.Game.GameSurface","Create","System.UInt64",3);
         var create=Method(a,window+"Vulkan.VulkanSurface","Create","System.UInt64",3);
         Check(create.Body.Instructions.Count==251 && create.IsStatic && entry.IsStatic &&
@@ -361,7 +361,7 @@ public static partial class GamePatch
               lookup.Previous.Operand as string=="vkGetInstanceProcAddr" &&
               lookup.Next.Operand is MethodReference ctor && ctor.DeclaringType.Name=="VkGetInstanceProcAddr" &&
               !init.Body.HasExceptionHandlers,"Vulkan loader ABI");
-        using var platform=ModuleDefinition.ReadModule(Path.Combine(Path.GetDirectoryName(output),"Nx.Game.dll"));
+        using var platform=OpenAdapter(output);
         var bridge=platform.GetType("Nx.Game.GameSurface").Methods.Single(m=>m.Name=="nxVulkanLookup" &&
             m.IsStatic && m.IsPInvokeImpl && m.ReturnType.FullName=="System.IntPtr" && !m.HasParameters);
         var il=init.Body.GetILProcessor();

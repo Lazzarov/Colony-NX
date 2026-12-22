@@ -42,7 +42,7 @@ public static partial class GamePatch
               ops.Single(i=>i.Offset==0xd5).Operand is MethodReference close &&
               close.FullName=="System.Void System.IDisposable::Dispose()" &&
               ops.Single(i=>i.Offset==0x32).OpCode==OpCodes.Ldc_I4_0,"XML read lifetime");
-        using var platform=ModuleDefinition.ReadModule(Path.Combine(Path.GetDirectoryName(output),"Nx.Game.dll"));
+        using var platform=OpenAdapter(output);
         var open=Ref(a,"System.IO.FileStream System.IO.FileInfo::OpenRead()");
         var size=Ref(a,"System.Int64 System.IO.Stream::get_Length()");
         var read=Method(platform,"Nx.Game.AssetReads","ReadXml","System.ReadOnlySpan`1<System.Byte>",3);

@@ -6,7 +6,11 @@ using Mono.Cecil;
 using Mono.Cecil.Cil;
 public static partial class GamePatch
 {
-    static void Check(bool ok,string reason)
+    static ModuleDefinition OpenAdapter(string output) =>
+        ModuleDefinition.ReadModule(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(output))
+            ?? throw new InvalidDataException("Missing adapter directory"), "Nx.Game.dll"));
+
+    static void Check([System.Diagnostics.CodeAnalysis.DoesNotReturnIf(false)] bool ok,string reason)
     {
         if (!ok) throw new InvalidDataException(reason);
     }
@@ -40,7 +44,7 @@ public static partial class GamePatch
 
     static void ConnectControls(ModuleDefinition a,string output)
     {
-        using var platform=ModuleDefinition.ReadModule(Path.Combine(Path.GetDirectoryName(output),"Nx.Game.dll"));
+        using var platform=OpenAdapter(output);
         var pump=Method(platform,"Nx.Game.GameInput","Pump","System.Void",2);
         var poll=Method(a,"RimWorldWaylith.Bootstrap","OnPrePollEvents","System.Void",1);
         var ready=poll.DeclaringType.Fields.Single(f=>f.Name=="_bootCompleteRaised" && f.IsStatic);

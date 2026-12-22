@@ -44,10 +44,10 @@ namespace Nx.Game
 
         public static void ObserveList(Rect outer,ref Vector2 position,Rect contents)
         {
-            if ((!probeList && requestedDirection==0) || Event.current?.type!=EventType.Repaint) return;
+            if ((!probeList && !SeekingButton) || Event.current?.type!=EventType.Repaint) return;
             int depth=Widgets.mouseOverScrollViewStack.Count;
             if ((uint)depth>=listClips.Length) return;
-            var box=GUIUtility.GUIToScreenRect(outer);
+            var box=DeviceRect(outer);
             var clip=box;
             if (depth>0) {
                 var parent=listClips[depth-1];

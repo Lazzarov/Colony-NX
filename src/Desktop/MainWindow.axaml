@@ -1,0 +1,118 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="ColonyNX.Desktop.MainWindow" Title="Colony-NX"
+        Width="976" Height="606" MinWidth="752" MinHeight="480" WindowStartupLocation="CenterScreen">
+  <Grid RowDefinitions="Auto,*,Auto,Auto">
+    <Border Name="TopBar" BorderBrush="{StaticResource Gold}" BorderThickness="0,0,0,2" Padding="34,18">
+      <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+        <Viewbox Width="51" Height="51" VerticalAlignment="Center">
+          <Canvas Width="56" Height="62">
+            <Path Fill="{StaticResource Ink}" Data="M0 15 15 0H43L56 13 46 23 37 14H21L14 21V41L21 48H37L46 39 56 49 43 62H15L0 47Z"/>
+            <Path Fill="{StaticResource Gold}" Data="M38 16 43 26 54 31 43 36 38 46 33 36 22 31 33 26Z"/>
+          </Canvas>
+        </Viewbox>
+        <Border Grid.Column="1" Width="1" Background="#40506B" Margin="17,3"/>
+        <StackPanel Grid.Column="2" Spacing="1" VerticalAlignment="Center">
+          <TextBlock Text="Colony-NX" FontWeight="Bold" FontSize="26"/>
+          <TextBlock Name="Subtitle" FontSize="15" Foreground="{StaticResource Muted}"/>
+        </StackPanel>
+        <ComboBox Grid.Column="3" Name="Language" Width="148" VerticalAlignment="Center" AutomationProperties.Name="Language / Язык">
+          <ComboBoxItem Content="English"/>
+          <ComboBoxItem Content="Русский"/>
+        </ComboBox>
+      </Grid>
+    </Border>
+    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+      <Grid Name="Body" Margin="34,24,34,8" RowDefinitions="Auto,Auto,Auto" VerticalAlignment="Top">
+        <StackPanel Name="TitleBlock" Spacing="5" Margin="0,0,0,24">
+          <TextBlock Name="Heading" FontWeight="Bold" FontSize="29" TextWrapping="Wrap"/>
+          <TextBlock Name="Intro" FontSize="16" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
+        </StackPanel>
+        <Border Name="RebuildBanner" Grid.Row="1" Background="#282537" BorderBrush="#755F38"
+                BorderThickness="1" CornerRadius="7" IsVisible="False" Padding="14,10" Margin="0,0,0,16">
+          <TextBlock Name="RebuildMessage" Foreground="{StaticResource Gold}" TextWrapping="Wrap" FontSize="14"/>
+        </Border>
+        <Grid Name="Fields" Grid.Row="2" ColumnDefinitions="*,215" ColumnSpacing="28">
+          <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="14" RowSpacing="20">
+            <Path Stroke="{StaticResource Gold}" StrokeThickness="2.1" StrokeJoin="Round" Margin="1,4,0,0"
+                  Data="M2 5Q2 3 4 3H11L14 6H25Q27 6 27 8V21Q27 23 25 23H4Q2 23 2 21ZM2 9H27"/>
+            <StackPanel Grid.Column="1" Spacing="4">
+              <TextBlock Name="SourceTitle" Classes="label"/>
+              <TextBlock Name="SourceHint" Classes="hint"/>
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="0,5,0,0">
+                <TextBox Name="GameFolder" AutomationProperties.LabeledBy="{Binding ElementName=SourceTitle}"/>
+                <Button Grid.Column="1" Name="BrowseGame" Classes="browse"/>
+              </Grid>
+            </StackPanel>
+            <Path Grid.Row="1" Stroke="{StaticResource Gold}" StrokeThickness="2.1" StrokeJoin="Round" Margin="1,4,0,0"
+                  Data="M2 5Q2 3 4 3H11L14 6H25Q27 6 27 8V21Q27 23 25 23H4Q2 23 2 21ZM14.5 9V19M10 15L14.5 19.5L19 15"/>
+            <StackPanel Grid.Row="1" Grid.Column="1" Spacing="4">
+              <TextBlock Name="OutputTitle" Classes="label"/>
+              <TextBlock Name="OutputHint" Classes="hint"/>
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="0,5,0,0">
+                <TextBox Name="OutputPath" AutomationProperties.LabeledBy="{Binding ElementName=OutputTitle}"/>
+                <Button Grid.Column="1" Name="BrowseOutput" Classes="browse"/>
+              </Grid>
+            </StackPanel>
+          </Grid>
+          <Border Grid.Column="1" Background="{StaticResource Panel}" BorderBrush="{StaticResource Stroke}" BorderThickness="1" CornerRadius="10" Padding="19,16">
+            <Grid RowDefinitions="Auto,*,*,*" RowSpacing="8">
+              <TextBlock Name="ChecksTitle" Classes="label" Margin="0,0,0,4"/>
+              <Grid Grid.Row="1" ColumnDefinitions="Auto,*" ColumnSpacing="11">
+                <ContentControl VerticalAlignment="Center" Name="VersionMark"/>
+                <TextBlock Grid.Column="1" Name="VersionLabel" Classes="check"/>
+              </Grid>
+              <Grid Grid.Row="2" ColumnDefinitions="Auto,*" ColumnSpacing="11">
+                <ContentControl VerticalAlignment="Center" Name="FilesMark"/>
+                <TextBlock Grid.Column="1" Name="FilesLabel" Classes="check"/>
+              </Grid>
+              <Grid Grid.Row="3" ColumnDefinitions="Auto,*" ColumnSpacing="11">
+                <ContentControl VerticalAlignment="Center" Name="OutputMark"/>
+                <TextBlock Grid.Column="1" Name="OutputLabel" Classes="check"/>
+              </Grid>
+            </Grid>
+          </Border>
+        </Grid>
+        <Border Grid.Row="2" Name="Finished" IsVisible="False" Background="{StaticResource Panel}" BorderBrush="{StaticResource Stroke}"
+                BorderThickness="1" CornerRadius="10" Padding="22,18">
+          <StackPanel Spacing="12">
+            <TextBlock Name="ResultTitle" Foreground="{StaticResource Success}" Classes="label"/>
+            <SelectableTextBlock Name="ResultPath" TextWrapping="Wrap" FontSize="15"/>
+            <TextBlock Name="Instructions" Classes="hint"/>
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <Button Name="OpenFolder" Classes="browse"/>
+              <Button Name="CopyPath"/>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+      </Grid>
+    </ScrollViewer>
+    <Grid Grid.Row="2" Name="ActionBar" Margin="34,8,34,25" ColumnDefinitions="*,215" ColumnSpacing="28">
+          <StackPanel VerticalAlignment="Center" Spacing="10" MinHeight="46" Margin="0,6,0,0">
+            <ProgressBar Name="Progress" Minimum="0" Maximum="100" Height="6" CornerRadius="3"
+                        Foreground="{StaticResource Gold}" Background="#2A384E"/>
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+              <ContentControl Name="StateMark" VerticalAlignment="Top" Margin="0,1,0,0"/>
+              <SelectableTextBlock Name="StateText" Grid.Column="1" FontSize="14" TextWrapping="Wrap" LineHeight="20" MaxLines="3" TextTrimming="CharacterEllipsis"/>
+            </Grid>
+          </StackPanel>
+          <Button Grid.Column="1" Name="Action" Classes="primary" IsDefault="True" VerticalAlignment="Top">
+            <StackPanel Orientation="Horizontal" Spacing="11">
+              <Path Name="PackageIcon" Stroke="{Binding Foreground, ElementName=Action}" StrokeThickness="2"
+                    StrokeJoin="Round" Data="M2 7L13 1L24 7V20L13 26L2 20ZM2 7L13 13L24 7M13 13V26" Margin="0,0,0,1"/>
+              <TextBlock Name="ActionLabel" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
+    </Grid>
+    <Border Grid.Row="3" Name="Footer" BorderBrush="#222F43" BorderThickness="0,1,0,0" Padding="28,10">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <Button Name="Licenses" Classes="link"/>
+          <Button Name="Help" Classes="link"/>
+          <Button Name="Updates" Classes="link"/>
+        </StackPanel>
+        <TextBlock Grid.Column="1" Name="VersionText" FontSize="13" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{StaticResource Muted}"/>
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

@@ -1,0 +1,38 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="ColonyNX.Desktop.UpdatesWindow" Width="560" Height="525" MinWidth="490" MinHeight="395"
+        ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
+  <Grid RowDefinitions="*,Auto" Margin="26,20,26,22">
+    <ScrollViewer Grid.Row="0" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Spacing="16">
+        <TextBlock Name="Heading" FontWeight="Bold" FontSize="26"/>
+        <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Stroke}" BorderThickness="1" CornerRadius="9" Padding="16">
+          <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="10">
+            <TextBlock Name="BuilderLabel" Foreground="{StaticResource Muted}"/>
+            <TextBlock Name="BuilderVersion" Grid.Column="1" FontWeight="SemiBold"/>
+            <TextBlock Name="PortLabel" Grid.Row="1" Foreground="{StaticResource Muted}"/>
+            <TextBlock Name="PortVersion" Grid.Row="1" Grid.Column="1" FontWeight="SemiBold"/>
+            <TextBlock Text="RimWorld" Grid.Row="2" Foreground="{StaticResource Muted}"/>
+            <TextBlock Name="GameVersion" Grid.Row="2" Grid.Column="1" FontWeight="SemiBold"/>
+          </Grid>
+        </Border>
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Name="ChannelLabel" VerticalAlignment="Center"/>
+          <ComboBox Grid.Column="1" Name="Channel" MinWidth="224"/>
+        </Grid>
+        <StackPanel Spacing="3">
+          <CheckBox Name="Automatic"/>
+          <TextBlock Name="Privacy" Classes="hint"/>
+        </StackPanel>
+        <SelectableTextBlock Name="Message" TextWrapping="Wrap" Foreground="{StaticResource Gold}" FontSize="14" LineHeight="20"/>
+        <ProgressBar Name="Transfer" Height="5" Maximum="100" Foreground="{StaticResource Gold}"/>
+        <Button Name="Cached" Classes="link" IsVisible="False" HorizontalAlignment="Left"/>
+      </StackPanel>
+    </ScrollViewer>
+    <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10" Margin="0,14,0,0">
+      <Button Name="Releases" Classes="link" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+      <Button Grid.Column="1" Name="Check" MinWidth="112" Classes="browse"/>
+      <Button Grid.Column="2" Name="Download" MinWidth="120" Classes="primary" FontSize="15" MinHeight="40"/>
+    </Grid>
+  </Grid>
+</Window>

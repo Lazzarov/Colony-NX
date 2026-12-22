@@ -41,7 +41,7 @@ public static partial class GamePatch
 
     static void SavePaths(ModuleDefinition a,string output)
     {
-        using var platform=ModuleDefinition.ReadModule(Path.Combine(Path.GetDirectoryName(output),"Nx.Game.dll"));
+        using var platform=OpenAdapter(output);
         var adapter=platform.GetType(Adapter);
         foreach (var site in SaveSites) {
             var m=a.GetType(site.type).Methods.Single(x=>x.Name==site.method && x.HasBody &&

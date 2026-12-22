@@ -18,7 +18,7 @@ public static partial class GamePatch
     const string KeyName="System.String Verse.GenText::ToStringReadable(UnityEngine.KeyCode)";
     const string BindingName="System.String Verse.KeyBindingDef::get_MainKeyLabel()";
     const string DrawLabel="System.Void Verse.Widgets::Label(UnityEngine.Rect,System.String)";
-    static readonly (string type,string method,int args,string result,int count,int offset,string field)[] LabelSites={
+    static readonly (string type,string method,int args,string result,int count,int offset,string? field)[] LabelSites={
         ("Verse.Command","GizmoOnGUIInt",2,"Verse.GizmoResult",387,447,null),
         ("Verse.DesignatorUtility/<>c__DisplayClass9_0","<GUIDoRotationControls>b__0",0,"System.Void",86,116,"Designator_RotateLeft"),
         ("Verse.DesignatorUtility/<>c__DisplayClass9_0","<GUIDoRotationControls>b__0",0,"System.Void",86,222,"Designator_RotateRight"),
@@ -61,8 +61,9 @@ public static partial class GamePatch
 
     static void GameplayHooks(ModuleDefinition a,string output)
     {
-        using var platform=ModuleDefinition.ReadModule(Path.Combine(Path.GetDirectoryName(output),"Nx.Game.dll"));
+        using var platform=OpenAdapter(output);
         ButtonLabels(a,platform);
+        AdaptLayout(a,platform);
         var observe=Method(platform,"Nx.Game.GameInput","ObserveButton","System.Void",1);
         var button=Method(a,"Verse.Widgets","ButtonInvisible","System.Boolean",2);
         var ops=button.Body.Instructions;
@@ -116,7 +117,7 @@ public static partial class GamePatch
 
     static void FrameCosts(ModuleDefinition a,string output)
     {
-        using var platform=ModuleDefinition.ReadModule(Path.Combine(Path.GetDirectoryName(output),"Nx.Game.dll"));
+        using var platform=OpenAdapter(output);
         var frame=Method(a,"Waylith.EngineApplication","RunFrame","System.Void");
         var code=frame.Body.Instructions;
         Check(code.Count==691 && frame.Body.ExceptionHandlers.Count==14,"Engine timing ABI");

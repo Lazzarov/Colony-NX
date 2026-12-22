@@ -1,0 +1,53 @@
+name: Check desktop packages
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          dotnet-version: 10.0.405
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - name: Verify and export the shared runtime
+        run: |
+          $exe = Join-Path $env:RUNNER_TEMP 'Colony-NX-Installer.exe'
+          Invoke-WebRequest 'https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.25-beta.3/Colony-NX-Installer.exe' -OutFile $exe
+          if ((Get-FileHash $exe -Algorithm SHA256).Hash -ne 'a5793157d4c2888351c2e7e06e79fa0786c87848de4ada53ec259a40125d3356') { throw 'Unexpected installer' }
+          New-Item -ItemType Directory -Path runtime | Out-Null
+          & $exe --export-runtime runtime/host-b3.zip | Out-Host
+          if ($LASTEXITCODE) { throw 'Runtime export failed' }
+          python tools/check-runtime.py runtime/host-b3.zip
+      - name: Restore locked dependencies
+        run: |
+          foreach ($project in 'src/Colony-NX.csproj', 'src/Colony-NX.Cli/Colony-NX.Cli.csproj', 'tests/desktop/Colony-NX.Tests.csproj') {
+            dotnet restore $project --locked-mode
+            if ($LASTEXITCODE) { throw "Restore failed for $project" }
+          }
+      - name: Check CLI, desktop UI and update verification
+        run: |
+          dotnet run --no-restore -c Release --project src/Colony-NX.Cli/Colony-NX.Cli.csproj -- --version
+          if ($LASTEXITCODE) { throw 'CLI failed' }
+          dotnet run --no-restore -c Release --project tests/desktop/Colony-NX.Tests.csproj -- out/ui
+      - name: Cross-publish five desktop and CLI targets
+        run: |
+          foreach ($rid in 'win-x64', 'osx-arm64', 'osx-x64', 'linux-x64', 'linux-arm64') {
+            dotnet publish src/Colony-NX.csproj --no-restore -c Release -r $rid --self-contained true -o "out/$rid/app"
+            if ($LASTEXITCODE) { throw "Desktop publish failed for $rid" }
+            dotnet publish src/Colony-NX.Cli/Colony-NX.Cli.csproj --no-restore -c Release -r $rid --self-contained true -o "out/$rid/cli"
+            if ($LASTEXITCODE) { throw "CLI publish failed for $rid" }
+          }

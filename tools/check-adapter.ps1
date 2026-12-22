@@ -6,9 +6,9 @@ param([Parameter(Mandatory)][string]$GameRoot)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $root = Split-Path -Parent $PSScriptRoot
-$hostFile = Join-Path $root 'runtime/host.zip'
-if ((Get-FileHash -LiteralPath $hostFile).Hash -ne 'cde87613f834a939059cb02f86a3679c5cb7ba4538bcd33fa9f050e27cf6ee74') {
-    throw 'Expected the exported Beta 1 runtime'
+$hostFile = Join-Path $root 'runtime/host-b3.zip'
+if ((Get-FileHash -LiteralPath $hostFile).Hash -ne '17df1eaf2e67dfc1538ece300f0f9d723dedaa63773a71b4fd0d8d9e7ed9f712') {
+    throw 'Expected the exported Beta 3 runtime'
 }
 $references = [Collections.Generic.List[Microsoft.CodeAnalysis.MetadataReference]]::new()
 $archive = [IO.Compression.ZipFile]::OpenRead($hostFile)
@@ -57,6 +57,6 @@ try {
     $digest = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($buffer.ToArray()))
     "Nx.Game.dll  $digest"
     if ($digest -ne ($files | Where-Object Name -CEQ 'Nx.Game.dll').Hash) {
-        throw 'Compiler output differs from Beta 1. Check the source files and the Roslyn version.'
+        throw 'Compiler output differs from Beta 3. Check the source files and the Roslyn version.'
     }
 } finally { $buffer.Dispose() }

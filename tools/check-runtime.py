@@ -1,4 +1,4 @@
-"""Audit an exported Beta 1 bundle using only the Python standard library."""
+"""Audit an exported Beta 3 bundle using only the Python standard library."""
 from collections import Counter
 import argparse
 import hashlib
@@ -7,9 +7,9 @@ from pathlib import Path
 import zipfile
 
 
-BUNDLE = "cde87613f834a939059cb02f86a3679c5cb7ba4538bcd33fa9f050e27cf6ee74"
+BUNDLE = "17df1eaf2e67dfc1538ece300f0f9d723dedaa63773a71b4fd0d8d9e7ed9f712"
 FRAMEWORK = "78fe32c5f0771f861a0e52bad4955dab95924b4fc7bc70ee9c6add4aeed3b888"
-ADAPTER = "08e9a4814bc95aaa172b73b321c52b9f56daed5f13cdccb241a8165c9c3ad0db"
+ADAPTER = "e680b626daab40c6d0f153c3c8d4a488056f160ffb8050d66a962673dc3c47ab"
 PATCHES = {"Assembly-CSharp.dll", "RimWorld.dll", "Waylith.dll", "Waylith.Windowing.dll",
            "Brutal.Core.Common.dll", "Brutal.Vulkan.dll", "com.rlabrecque.steamworks.net.dll"}
 
@@ -42,7 +42,7 @@ def audit(path):
         require(runtime.pop("Nx.Game.dll") == ADAPTER, "Platform adapter")
         manifest = "".join(f"{runtime[n]}  {n}\n" for n in sorted(runtime)).encode()
         require(sha(manifest) == FRAMEWORK, "Framework identity")
-        for name, slots in {"port.bin": [(16742720, 297618), (28786744, 31427)],
+        for name, slots in {"port.bin": [(16742720, 293491), (28782648, 31427)],
                             "home.bin": [(228064, 31427)]}.items():
             data = z.read(name)
             for start, size in slots:

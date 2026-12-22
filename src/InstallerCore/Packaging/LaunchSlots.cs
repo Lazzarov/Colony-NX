@@ -1,6 +1,6 @@
 using System;
 using System.Buffers.Binary;
-using System.Drawing;
+using SkiaSharp;
 using System.IO;
 using static ColonyNX.RuntimeBundle;
 
@@ -12,13 +12,12 @@ internal static class LaunchSlots
     private const int NacpLength = 16384;
     private const string OriginalIcon = "d320ce7b6a16f384d4a92352981f46a826513eb65d761b729f273aa2c5056fd1";
 
-    internal static (byte[] home, byte[] app) Fill(byte[] home, byte[] app, byte[] icon, int offset)
+    internal static (byte[]? home, byte[] app) Fill(byte[] home, byte[] app, byte[] icon, int offset)
     {
         Require(icon.Length is > 4 and <= 131072 && icon[0]==255 && icon[1]==216 &&
                 icon[^2]==255 && icon[^1]==217, "Invalid icon JPEG");
-        using (var stream = new MemoryStream(icon,false))
-        using (var image = Image.FromStream(stream,true,true))
-            Require(image.Width==256 && image.Height==256, "Invalid icon dimensions");
+        using (var image = SKBitmap.Decode(icon))
+            Require(image is { Width: 256, Height: 256 }, "Invalid icon dimensions");
 
         int end = BinaryPrimitives.ReadInt32LittleEndian(app.AsSpan(24));
         Require(end==offset-56 && end>128 && app.Length==offset+IconLength+NacpLength &&
@@ -39,7 +38,7 @@ internal static class LaunchSlots
         }
         else
         {
-            home = null;
+            home = null!;
             var result = new byte[offset+icon.Length+NacpLength];
             app.AsSpan(0,offset).CopyTo(result);
             app.AsSpan(offset+IconLength,NacpLength).CopyTo(result.AsSpan(offset+icon.Length));

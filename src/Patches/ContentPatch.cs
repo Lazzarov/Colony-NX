@@ -37,7 +37,7 @@ public static partial class GamePatch
         ClearRange(open,31,61);
         ClearRange(init,59,78);
         ClearRange(close,16,57);
-        using var platform=ModuleDefinition.ReadModule(Path.Combine(Path.GetDirectoryName(output),"Nx.Game.dll"));
+        using var platform=OpenAdapter(output);
         var fetch=Method(platform,"Nx.Game.AssetReads","Read",read.ReturnType.FullName,4);
         var release=Method(platform,"Nx.Game.AssetReads","Release","System.Void",1);
         var il=read.Body.GetILProcessor();
@@ -85,7 +85,7 @@ public static partial class GamePatch
               keyed[^6].OpCode==OpCodes.Endfinally && keyed[^1].OpCode==OpCodes.Ret,"Cache scheduling ABI");
         pool[0].Operand=1<<20;
         limit.Operand=16<<20;
-        using var platform=ModuleDefinition.ReadModule(Path.Combine(Path.GetDirectoryName(output),"Nx.Game.dll"));
+        using var platform=OpenAdapter(output);
         var write=Method(platform,"Nx.Game.TextureCache","WritePage","System.Threading.Tasks.Task",1);
         Check(write.IsStatic && write.Parameters[0].ParameterType.FullName=="System.Action","Cache callback ABI");
         keyed[^2].Operand=a.ImportReference(write);

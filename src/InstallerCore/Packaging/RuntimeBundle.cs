@@ -9,7 +9,7 @@ using System.Text.Json;
 namespace ColonyNX;
 
 internal sealed record PackFile(string Name, long Bytes, string Hash, string Kind,
-    string Source = null, long InputBytes = 0, string InputHash = null)
+    string? Source = null, long InputBytes = 0, string? InputHash = null)
 {
     internal string Original => Source ?? Name;
     internal long SourceSize => InputBytes == 0 ? Bytes : InputBytes;
@@ -18,16 +18,14 @@ internal sealed record PackFile(string Name, long Bytes, string Hash, string Kin
 
 internal sealed class RuntimeBundle : IDisposable
 {
-    internal const string BundleHash = "cde87613f834a939059cb02f86a3679c5cb7ba4538bcd33fa9f050e27cf6ee74";
+    internal const string BundleHash = "17df1eaf2e67dfc1538ece300f0f9d723dedaa63773a71b4fd0d8d9e7ed9f712";
     internal const string Root = "switch/RimWorld-NX/";
-    internal const string Data = Root + "34ba892-20261219T003234Z-game/";
+    internal const string Data = Root + Core.ReleaseInfo.PortBuild + "/";
     internal const string App = Root + "RimWorld.nro";
     internal const string Home = "RimWorld.nsp";
     internal const string Notice = Root + "licenses/nx-hbloader.txt";
-    internal const string AppHash = "889cf5c5a52d1cfeb9a47a7e9e96388b2cc287dbf13e2241ca263c0119d6d6a7";
     internal const string HomeHash = "6c8390022e2bcfed384a3622c6928d0c3431b3279b40558671d17fde60a15706";
     internal const string LicenseHash = "db88a9c4d4d3148cbe397ca0acb7886e7aebcc8b984d4ce3b949e9caabdc7223";
-    internal const string ExeHash = "05408d85f2650134eef5d9dda1dbd5567199960046b12e9b3a542c90800e1fc3";
 
     private readonly ZipArchive archive;
     internal readonly PackFile[] Files;
@@ -56,7 +54,8 @@ internal sealed class RuntimeBundle : IDisposable
         archive = new ZipArchive(CheckedStream(), ZipArchiveMode.Read);
         try
         {
-            Files = JsonSerializer.Deserialize<PackFile[]>(Read("files.json"));
+            Files = JsonSerializer.Deserialize<PackFile[]>(Read("files.json"))
+                ?? throw new InvalidDataException("Missing package manifest.");
             Require(Files is { Length: 1666 } && Files.Count(x => x.Kind == "runtime") == 173 &&
                 Files.Count(x => x.Kind == "patch") == 7 && Files.Count(x => x.Kind == "copy") == 1486,
                 "Invalid package manifest");

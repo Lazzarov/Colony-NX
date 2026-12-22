@@ -11,17 +11,17 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.24-beta.2/Colony-NX-Installer.exe"><img src="../media/download-ru.svg" alt="Скачать установщик для Windows x64" width="250"></a>
+  <a href="#скачать"><img src="../media/download-ru.svg" alt="Скачать Colony-NX" width="250"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Lazzarov/Colony-NX/releases/tag/v0.20.24-beta.2">Beta 2 · 0.20.24</a> &nbsp;·&nbsp;
+  <a href="https://github.com/Lazzarov/Colony-NX/releases/tag/v0.20.25-beta.3">Beta 3 · 0.20.25</a> &nbsp;·&nbsp;
   <a href="#установка">Установка</a> &nbsp;·&nbsp;
   <a href="#управление">Управление</a> &nbsp;·&nbsp;
   <a href="../README.md">English</a>
 </p>
 
-**Нужна своя копия RimWorld 1.7.5021 rev1365 для Windows.** Установщик соберёт личный ZIP на вашем ПК. В скачиваемом файле нет игры и дополнений.
+**Нужна своя копия RimWorld 1.7.5021 rev1365 для Windows.** Сборщик доступен на Windows, macOS и Linux. На всех трёх системах нужны файлы игры для Windows. Игры и дополнений в комплекте нет.
 
 [![Три поселенца и первое картофельное поле на Nintendo Switch](../media/colony.png)](../media/colony.png)
 
@@ -31,12 +31,26 @@
   <sub>Кадры со Switch в разрешении 1280 × 720, снятые во время разработки.</sub>
 </p>
 
+## Скачать
+
+| Система | Приложение | CLI |
+| --- | --- | --- |
+| Windows x64 | [EXE](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.25-beta.3/Colony-NX-Installer.exe) | [ZIP](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.25-beta.3/Colony-NX-CLI-win-x64.zip) |
+| macOS · Apple Silicon | [DMG](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.25-beta.3/Colony-NX-osx-arm64.dmg) | [tar.gz](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.25-beta.3/Colony-NX-CLI-osx-arm64.tar.gz) |
+| macOS · Intel | [DMG](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.25-beta.3/Colony-NX-osx-x64.dmg) | [tar.gz](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.25-beta.3/Colony-NX-CLI-osx-x64.tar.gz) |
+| Linux x64 | [tar.gz](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.25-beta.3/Colony-NX-linux-x64.tar.gz) | [tar.gz](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.25-beta.3/Colony-NX-CLI-linux-x64.tar.gz) |
+| Linux ARM64 | [tar.gz](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.25-beta.3/Colony-NX-linux-arm64.tar.gz) | [tar.gz](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.25-beta.3/Colony-NX-CLI-linux-arm64.tar.gz) |
+
+На macOS откройте DMG и перетащите **Colony-NX** в **Applications**. Приложение не проходило нотарификацию Apple. На Linux распакуйте архив и запустите `Colony-NX`. Чтобы добавить ярлык в меню приложений, можно выполнить `./install-desktop.sh`.
+
+[Команды CLI](BUILD.md#command-line) · [Контрольные суммы](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.25-beta.3/SHA256SUMS)
+
 ## Установка
 
-Понадобятся ПК с Windows x64, Switch с поддержкой homebrew и DBI, а также около 1 ГБ свободного места на microSD для игры, кеша и сохранений.
+Понадобятся Switch с поддержкой homebrew, DBI для установки ярлыка и около 1 ГБ свободного места на microSD. Если вы обновляетесь, сначала сделайте резервную копию `/switch/RimWorld-NX/User/`.
 
-1. [Скачайте Colony-NX-Installer.exe](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.24-beta.2/Colony-NX-Installer.exe) и откройте его. Установщик сам проверит библиотеки Steam. Если игра не нашлась, выберите папку с `RimWorld.exe`.
-2. Нажмите **Создать ZIP**. После проверки выберите **Показать в папке**. Исходные файлы игры останутся без изменений.
+1. Откройте сборщик и выберите папку с `RimWorld.exe` и `Version.txt`. Сборщик ищет игру в библиотеках Steam и запоминает путь после успешной сборки.
+2. Укажите имя нового архива и нажмите **Создать ZIP**. После проверки выберите **Открыть папку**. Исходная игра и старые архивы останутся на месте.
 3. Распакуйте ZIP **в корень microSD**. Объедините папку `switch` с уже существующей. Сохраните папку `User`, если она есть.
 4. В DBI выберите `RimWorld.nsp` и нажмите **X → Install**. Запустите **RimWorld** из меню HOME. При первом запуске загрузка может занять около двух минут.
 
@@ -52,7 +66,7 @@ microSD/
     └── RimWorld-NX/
         ├── RimWorld.nro
         ├── licenses/
-        └── 34ba892-20261219T003234Z-game/
+        └── 4eace76-20261222T052555Z-game/
 ```
 
 NSP добавляет ярлык в HOME. Он открывает `/switch/RimWorld-NX/RimWorld.nro`, поэтому оставьте сгенерированную папку с данными на карте. Можно запустить NRO через hbmenu в **Application Mode**. В режиме апплета через Альбом игре не хватит памяти.
@@ -82,11 +96,13 @@ NSP добавляет ярлык в HOME. Он открывает `/switch/RimW
 
 </details>
 
-## Beta 2
+## Beta 3
 
-На Switch можно создать мир, начать поселение, сохранить и загрузить игру. Доступна базовая игра без DLC, Steam и Мастерской. Проверка Beta 2 на ПК пройдена, аппаратный запуск именно этой сборки ещё ожидает проверки.
+Теперь сборщик работает на Windows, Linux и macOS. В разделе **Обновления** можно включить проверку при запуске. Программа показывает версии сборщика, порта и игры отдельно. Если меняется версия порта, создайте новый ZIP из сохранённой папки игры.
 
-По умолчанию выбран лимит **60 FPS**, а для тяжёлых колоний можно выбрать **30 FPS**. Счётчик включается через **R3 → Экран**. Частота кадров Beta 2 на Switch ещё не измерялась.
+Нажмите **правый стик → Экран** и выберите масштаб интерфейса от **100 до 150%** с шагом в 10%. Нажмите **Применить** и подтвердите выбор в течение 10 секунд. Чтобы вернуть прежний масштаб, нажмите **B** или дождитесь конца отсчёта. Главное меню подстраивается под размер текста.
+
+На той же вкладке можно включить счётчик кадров и выбрать лимит 30 или 60 FPS. По умолчанию выбрано 60 FPS. Реальная частота кадров зависит от карты и колонии. В Beta 3 доступна базовая игра без DLC, Steam и Мастерской.
 
 <details>
 <summary><strong>Сохранения, обновление и решение проблем</strong></summary>

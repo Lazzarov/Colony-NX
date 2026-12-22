@@ -1,5 +1,5 @@
-Colony-NX    /    0.20.23 Beta 1
-Switch port and Windows installer by Lazar0v
+Colony-NX    /    Beta 3
+Switch port and desktop package builder
 
 This is a free, unofficial project. You need your own licensed Windows
 installation of RimWorld 1.7.5021 rev1365. Keep the ZIP you build for your
@@ -13,8 +13,9 @@ property of their respective rights holders.
 
 Components
 
-Windows installer
-  Microsoft .NET and Windows Desktop Runtime
+Desktop application and CLI
+  Microsoft .NET
+  Avalonia UI, SkiaSharp, HarfBuzzSharp and Inter
   Mono.Cecil by Jb Evain and contributors
 
 Switch host

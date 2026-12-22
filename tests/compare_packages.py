@@ -19,14 +19,50 @@ def inventory(path):
         return result
 
 
-def compare(reference, candidate):
+NRO = "switch/RimWorld-NX/RimWorld.nro"
+STANDALONE_SHA256 = "9863c2565911910655250b7e88c24ccc38b3e8dbfc9c762736ff7737eed4131d"
+START, LENGTH = 16742720, 293491
+
+
+def verify_splash(reference, candidate):
+    with zipfile.ZipFile(reference) as archive:
+        before = archive.read(NRO)
+    with zipfile.ZipFile(candidate) as archive:
+        after = archive.read(NRO)
+    if hashlib.sha256(before).hexdigest() != STANDALONE_SHA256:
+        raise ValueError("The reference must contain the verified standalone Beta 3 NRO")
+    if before[:START] != after[:START] or before[START + LENGTH:] != after[START + LENGTH:]:
+        raise ValueError("NRO changed outside the launch artwork slot")
+    data = after[START:START + LENGTH]
+    end = data.find(b"\xff\xd9") + 2
+    if not data.startswith(b"\xff\xd8") or end < 4 or any(data[end:]):
+        raise ValueError("Expected one launch JPEG followed by zero padding")
+    cursor = 2
+    while cursor < end - 4:
+        marker, size = data[cursor:cursor + 2], int.from_bytes(data[cursor + 2:cursor + 4], "big")
+        if marker == b"\xff\xc0" and data[cursor + 4:cursor + 10] == bytes.fromhex("080460050003"):
+            print(f"Only the 1280x1120 launch JPEG changed ({end:,} bytes).")
+            return
+        if not marker.startswith(b"\xff") or size < 2 or marker == b"\xff\xda":
+            break
+        cursor += size + 2
+    raise ValueError("Invalid launch JPEG dimensions")
+
+
+def compare(reference, candidate, allow_standalone_splash=False):
     old, new = inventory(reference), inventory(candidate)
     mismatches = [name for name in old.keys() | new.keys() if old.get(name) != new.get(name)]
+    if allow_standalone_splash and mismatches == [NRO]:
+        verify_splash(reference, candidate)
+        mismatches.clear()
+        description = "Verified with new splash"
+    else:
+        description = "Identical contents"
     if mismatches:
         for name in sorted(mismatches)[:10]:
             print(name, old.get(name), new.get(name))
         raise ValueError(f"{len(mismatches)} changed files")
-    print(f"Identical contents: {len(new)} files, {sum(size for size, _ in new.values()):,} bytes")
+    print(f"{description}: {len(new)} files, {sum(size for size, _ in new.values()):,} bytes")
     for name in ("RimWorld.nsp", "switch/RimWorld-NX/RimWorld.nro"):
         print(name, new[name][1])
 
@@ -35,4 +71,5 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("reference", type=Path)
     parser.add_argument("candidate", type=Path)
+    parser.add_argument("--allow-standalone-splash", action="store_true")
     compare(**vars(parser.parse_args()))

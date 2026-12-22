@@ -1,4 +1,4 @@
-"""Exercise the published installer in an isolated folder on Windows (Python 3.11+)."""
+"""Exercise a self-contained GUI or CLI package in an isolated folder (Python 3.11+)."""
 import argparse
 import hashlib
 from pathlib import Path
@@ -16,7 +16,7 @@ def digest(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def run(installer, game, reference):
+def run(installer, game, reference, allow_standalone_splash):
     def invoke(*args, expected=0, contains=None):
         p = subprocess.run([installer, *args], capture_output=True, timeout=300)
         message = p.stderr.decode("utf-8", "replace")
@@ -67,7 +67,7 @@ def run(installer, game, reference):
         if reference:
             result = root / "Проверка сборки.zip"
             invoke("--build", game, result)
-            compare(reference, result)
+            compare(reference, result, allow_standalone_splash)
         if originals() != before or any(root.glob("*.partial")):
             raise RuntimeError("Game files changed or incomplete output remained")
         print("Original files unchanged. No partial ZIP left behind.")
@@ -78,4 +78,5 @@ if __name__ == "__main__":
     parser.add_argument("installer", type=Path)
     parser.add_argument("game", type=Path)
     parser.add_argument("--reference", type=Path, help="Local known-good ZIP for a full build and comparison")
+    parser.add_argument("--allow-standalone-splash", action="store_true")
     run(**vars(parser.parse_args()))

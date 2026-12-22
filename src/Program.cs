@@ -1,6 +1,7 @@
-using System;
-using System.Threading;
-using System.Windows.Forms;
+using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Markup.Xaml;
+using ColonyNX.Desktop;
 
 namespace ColonyNX;
 
@@ -9,34 +10,22 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
-        if (args.Length != 0)
-        {
-            try
-            {
-                if (args is ["--build",var game,var zip])
-                {
-                    var builder = new PackageBuilder(false,null,CancellationToken.None);
-                    builder.Run(game,zip);
-                    if (builder.HbmenuOnly)
-                        Console.Error.WriteLine("Created an hbmenu-only ZIP. This Windows JPEG differs from the HOME icon. Extract switch/ to microSD and launch RimWorld in Application Mode. No NSP is included.");
-                }
-                else if (args is ["--export-runtime",var destination])
-                    RuntimeBundle.Export(destination);
-                else
-                {
-                    Console.Error.WriteLine("Usage: --build <game folder> <new ZIP> | --export-runtime <new host.zip>");
-                    return 2;
-                }
-                return 0;
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine(ex.GetBaseException().Message);
-                return 1;
-            }
-        }
-        ApplicationConfiguration.Initialize();
-        Application.Run(new MainForm());
-        return 0;
+        if (args.Length != 0 && args[0] != "--desktop" &&
+            !(OperatingSystem.IsMacOS() && args[0].StartsWith("-psn_", StringComparison.Ordinal)))
+            return PackageCommands.Run(args);
+        return AppBuilder.Configure<DesktopApp>().UsePlatformDetect().WithInterFont()
+            .StartWithClassicDesktopLifetime(args);
+    }
+}
+
+public sealed partial class DesktopApp : Application
+{
+    public override void Initialize() => AvaloniaXamlLoader.Load(this);
+
+    public override void OnFrameworkInitializationCompleted()
+    {
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+            desktop.MainWindow = new MainWindow();
+        base.OnFrameworkInitializationCompleted();
     }
 }

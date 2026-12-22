@@ -11,17 +11,17 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.24-beta.2/Colony-NX-Installer.exe"><img src="media/download.svg" alt="Download the Windows x64 installer" width="250"></a>
+  <a href="#downloads"><img src="media/download.svg" alt="Download Colony-NX" width="250"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Lazzarov/Colony-NX/releases/tag/v0.20.24-beta.2">Beta 2 · 0.20.24</a> &nbsp;·&nbsp;
+  <a href="https://github.com/Lazzarov/Colony-NX/releases/tag/v0.20.25-beta.3">Beta 3 · 0.20.25</a> &nbsp;·&nbsp;
   <a href="#installation">Installation</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
   <a href="docs/README.ru.md">Русский</a>
 </p>
 
-**Requires your own Windows copy of RimWorld 1.7.5021 rev1365.** The installer builds a personal ZIP on your PC. No game files or DLC are included in the download.
+**Requires your own Windows copy of RimWorld 1.7.5021 rev1365.** The builder runs on Windows, macOS and Linux. It uses the Windows game files on all three platforms. Game files and DLC are not included.
 
 [![Three colonists and their first potato field, captured on Nintendo Switch](media/colony.png)](media/colony.png)
 
@@ -31,12 +31,26 @@
   <sub>Captured on Nintendo Switch at 1280 × 720 during development.</sub>
 </p>
 
+## Downloads
+
+| Platform | Desktop app | CLI |
+| --- | --- | --- |
+| Windows x64 | [EXE](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.25-beta.3/Colony-NX-Installer.exe) | [ZIP](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.25-beta.3/Colony-NX-CLI-win-x64.zip) |
+| macOS · Apple Silicon | [DMG](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.25-beta.3/Colony-NX-osx-arm64.dmg) | [tar.gz](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.25-beta.3/Colony-NX-CLI-osx-arm64.tar.gz) |
+| macOS · Intel | [DMG](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.25-beta.3/Colony-NX-osx-x64.dmg) | [tar.gz](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.25-beta.3/Colony-NX-CLI-osx-x64.tar.gz) |
+| Linux x64 | [tar.gz](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.25-beta.3/Colony-NX-linux-x64.tar.gz) | [tar.gz](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.25-beta.3/Colony-NX-CLI-linux-x64.tar.gz) |
+| Linux ARM64 | [tar.gz](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.25-beta.3/Colony-NX-linux-arm64.tar.gz) | [tar.gz](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.25-beta.3/Colony-NX-CLI-linux-arm64.tar.gz) |
+
+On macOS, open the DMG and drag **Colony-NX** to **Applications**. The app is ad-hoc signed and has not been notarized by Apple. On Linux, extract the archive and run `Colony-NX`. Run `./install-desktop.sh` if you want an entry in your application menu.
+
+[CLI commands](docs/BUILD.md#command-line) · [Checksums](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.25-beta.3/SHA256SUMS)
+
 ## Installation
 
-You'll need a Windows x64 PC, a homebrew-capable Switch with DBI, and about 1 GB free on your microSD card for the game, cache and saves.
+You'll need a homebrew-capable Switch, DBI for the HOME shortcut and about 1 GB free on your microSD card. If you're updating, back up `/switch/RimWorld-NX/User/` first.
 
-1. [Download Colony-NX-Installer.exe](https://github.com/Lazzarov/Colony-NX/releases/download/v0.20.24-beta.2/Colony-NX-Installer.exe) and open it. It checks Steam libraries automatically. If needed, choose the folder containing `RimWorld.exe`.
-2. Select **Create ZIP**. When verification finishes, click **Show in folder**. Your PC installation stays unchanged.
+1. Open the builder and select the folder containing `RimWorld.exe` and `Version.txt`. Colony-NX checks your Steam libraries and remembers the folder after a successful build.
+2. Choose a new ZIP filename and click **Create ZIP**. After verification, click **Open folder**. Your game and existing ZIPs stay intact.
 3. Extract the ZIP to the **root of your microSD card**. Merge the `switch` folder with the one already there. Keep the existing `User` folder.
 4. In DBI, select `RimWorld.nsp` and press **X → Install**. Launch **RimWorld** from HOME. The first launch can take around two minutes.
 
@@ -52,7 +66,7 @@ microSD/
     └── RimWorld-NX/
         ├── RimWorld.nro
         ├── licenses/
-        └── 34ba892-20261219T003234Z-game/
+        └── 4eace76-20261222T052555Z-game/
 ```
 
 The NSP adds a HOME shortcut. It launches `/switch/RimWorld-NX/RimWorld.nro`, so leave the generated data folder in place. You can also launch the NRO through hbmenu in **Application Mode**. Album's applet mode has too little memory.
@@ -82,11 +96,13 @@ Press the **right stick** for quick access to colony tabs, remapping, sensitivit
 
 </details>
 
-## Beta 2
+## Beta 3
 
-The base game runs locally on Switch. You can create a world, play a colony, save and reload. Steam, Workshop and DLC are disabled for this release. The Beta 2 desktop validation passed. Switch validation for this exact build is still pending.
+The builder now runs on Windows, Linux and macOS. It remembers your game folder and shows separate versions for the builder, the Switch port and RimWorld. You can enable startup checks in **Updates**. When the port changes, use **Rebuild ZIP** to create a fresh package.
 
-The default cap is **60 FPS**, with a selectable **30 FPS** limit for heavier colonies. Enable the optional FPS counter from **R3 → Display**. Switch performance for this exact Beta 2 build has not yet been measured.
+Press **R3 → Display** to set the interface scale from **100% to 150%** in 10% steps. Choose **Apply**, then **Keep** within 10 seconds. Press **B** or let the timer run out to restore your previous scale. The main menu adjusts to fit the larger text.
+
+The same panel has an FPS counter and a choice of 30 or 60 FPS. The default cap is 60. Performance depends on your map and colony. Beta 3 supports the base game only. DLC, Steam and Workshop are disabled.
 
 <details>
 <summary><strong>Saves, updates and troubleshooting</strong></summary>

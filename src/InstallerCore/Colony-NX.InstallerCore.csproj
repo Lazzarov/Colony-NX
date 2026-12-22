@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Colony-NX.InstallerCore</AssemblyName>
+    <RootNamespace>ColonyNX.Core</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Patches/*.cs" />
+    <InternalsVisibleTo Include="Colony-NX-Installer" />
+    <InternalsVisibleTo Include="colony-nx" />
+    <InternalsVisibleTo Include="Colony-NX.Tests" />
+    <PackageReference Include="Mono.Cecil" Version="0.11.6" />
+    <PackageReference Include="SkiaSharp" Version="3.119.4" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="3.119.4" />
+    <EmbeddedResource Include="../../runtime/host-b3.zip" LogicalName="host.zip" />
+    <EmbeddedResource Include="Packaging/LaunchLabels.png" LogicalName="LaunchLabels.png" />
+    <EmbeddedResource Include="Updates/ReleasePublicKey.txt" LogicalName="ReleasePublicKey.txt" />
+    <EmbeddedResource Include="../../licenses/*.txt" LogicalName="notices/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

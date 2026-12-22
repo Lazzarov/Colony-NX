@@ -4,6 +4,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Threading;
+using ColonyNX.Core;
 using static ColonyNX.RuntimeBundle;
 
 namespace ColonyNX;
@@ -15,10 +16,10 @@ internal sealed class BuildError(string english, string russian) : Exception(eng
     internal string Russian { get; } = russian;
 }
 
-internal sealed class PackageBuilder(bool russian, IProgress<BuildProgress> progress, CancellationToken token)
+internal sealed class PackageBuilder(bool russian, IProgress<BuildProgress>? progress, CancellationToken token)
 {
-    internal const string Version = "1.7.5021 rev1365";
-    internal const string FileName = "Colony-NX-0.20.24-beta.2.zip";
+    internal const string Version = SupportedGame.Version;
+    internal static string FileName => $"Colony-NX-{ReleaseInfo.Version}.zip";
     private readonly Dictionary<string, (long size, string hash)> expected = new(StringComparer.Ordinal);
     private readonly byte[] buffer = new byte[128 * 1024];
     private int last = -1;
@@ -32,16 +33,16 @@ internal sealed class PackageBuilder(bool russian, IProgress<BuildProgress> prog
         progress?.Report(new BuildProgress(step,percent));
     }
 
-    private static void Regular(string path)
+    internal static void Regular(string path)
     {
         if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
             throw new BuildError("Choose the original folder. Links and junctions are not supported.",
                 "Выберите исходную папку. Символические ссылки и точки соединения не поддерживаются.");
     }
 
-    private static string LocalFolder(string path)
+    internal static string LocalFolder(string path)
     {
-        if (string.IsNullOrWhiteSpace(path) || !Directory.Exists(path))
+        if (string.IsNullOrWhiteSpace(path) || !SteamGameLocator.LocalPath(Path.GetFullPath(path)) || !Directory.Exists(path))
             throw new BuildError("Choose an existing folder.", "Выберите существующую папку.");
         var directory = new DirectoryInfo(Path.GetFullPath(path));
         if (directory.FullName.StartsWith(@"\\",StringComparison.Ordinal) ||
@@ -51,7 +52,7 @@ internal sealed class PackageBuilder(bool russian, IProgress<BuildProgress> prog
         return Path.TrimEndingDirectorySeparator(directory.FullName);
     }
 
-    private static string SourcePath(string game, string relative)
+    internal static string SourcePath(string game, string relative)
     {
         string path = game;
         foreach (var part in relative.Split('/'))
@@ -79,16 +80,49 @@ internal sealed class PackageBuilder(bool russian, IProgress<BuildProgress> prog
         catch { stream.Dispose(); throw; }
     }
 
-    private static void CheckVersion(string game)
+    internal static int VerifySources(string game, CancellationToken token)
     {
-        if (!File.Exists(Path.Combine(game,"RimWorld.exe")) || !File.Exists(Path.Combine(game,"Version.txt")))
+        game = LocalFolder(game);
+        using var bundle = new RuntimeBundle();
+        int count = 0;
+        foreach (var item in bundle.Files)
+        {
+            token.ThrowIfCancellationRequested();
+            if (item.Kind == "runtime") continue;
+            using var stream = OpenVerifiedInput(game, item.Original, item.SourceSize, item.SourceHash);
+            count++;
+        }
+        return count;
+    }
+
+    private static GameVersionSnapshot CheckVersion(string game)
+    {
+        GameVersionSnapshot snapshot;
+        try { snapshot = GameVersionProbe.Read(game); }
+        catch (FileNotFoundException)
+        {
             throw new BuildError("Select the folder containing RimWorld.exe and Version.txt.",
                 "Выберите папку, где лежат RimWorld.exe и Version.txt.");
-        var version = SourcePath(game,"Version.txt");
-        if (new FileInfo(version).Length > 80 || File.ReadAllText(version).Trim() != Version)
+        }
+        catch (DirectoryNotFoundException)
+        {
+            throw new BuildError("Select the folder containing RimWorld.exe and Version.txt.",
+                "Выберите папку, где лежат RimWorld.exe и Version.txt.");
+        }
+        if (!SupportedGame.Matches(snapshot))
             throw new BuildError($"This beta requires RimWorld {Version} for Windows.",
                 $"Для этой беты нужна RimWorld {Version} для Windows.");
-        using var exe = OpenVerifiedInput(game,"RimWorld.exe",208384,ExeHash);
+        return snapshot;
+    }
+
+    internal static void RequireOutsideGame(string game, string folder)
+    {
+        var comparison = OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(game));
+        for (var node = new DirectoryInfo(folder); node != null; node = node.Parent)
+            if (string.Equals(Path.TrimEndingDirectorySeparator(node.FullName), root, comparison))
+                throw new BuildError("Save the ZIP and preferences outside the game folder.",
+                    "Сохраните ZIP и настройки за пределами папки игры.");
     }
 
     internal static string ValidateOutput(string game, string destination)
@@ -100,11 +134,22 @@ internal sealed class PackageBuilder(bool russian, IProgress<BuildProgress> prog
         if (Path.Exists(path))
             throw new BuildError("That file already exists. Choose a new name.",
                 "Файл уже существует. Выберите другое имя.");
-        string folder = LocalFolder(Path.GetDirectoryName(path));
-        string rel = Path.GetRelativePath(game,folder);
-        if (!Path.IsPathRooted(rel) && rel!=".." && !rel.StartsWith(".."+Path.DirectorySeparatorChar,StringComparison.Ordinal))
-            throw new BuildError("Save the ZIP outside the game folder.", "Сохраните ZIP за пределами папки игры.");
+        string folder = LocalFolder(Path.GetDirectoryName(path)!);
+        RequireOutsideGame(game,folder);
+        CheckSpace(folder);
         return path;
+    }
+
+    internal static long CheckSpace(string folder)
+    {
+        var drive = OperatingSystem.IsWindows() ? new DriveInfo(Path.GetPathRoot(folder)!) :
+            DriveInfo.GetDrives().Where(d => (Path.GetFullPath(folder) + Path.DirectorySeparatorChar)
+                .StartsWith(Path.TrimEndingDirectorySeparator(d.Name).TrimEnd('/') + "/", StringComparison.Ordinal))
+            .MaxBy(d => d.Name.Length);
+        long bytes = drive?.AvailableFreeSpace ?? -1;
+        if (bytes is >= 0 and < 512L * 1024 * 1024)
+            throw new BuildError("Free at least 512 MB on the output drive.", "Освободите не менее 512 МБ на диске для ZIP.");
+        return bytes;
     }
 
     private void Copy(Stream input, Stream output)
@@ -176,7 +221,7 @@ internal sealed class PackageBuilder(bool russian, IProgress<BuildProgress> prog
         Report(Step.Writing,50);
         using var zip = new ZipArchive(target,ZipArchiveMode.Create,leaveOpen:true);
         HbmenuOnly = home==null;
-        if (!HbmenuOnly) AddData(zip,Home,home,HomeHash);
+        if (home is not null) AddData(zip,Home,home,HomeHash);
         AddData(zip,App,app,Hash(app));
         AddData(zip,Notice,bundle.Read("nx-hbloader.txt"),LicenseHash);
         long written = 0, total = bundle.Files.Sum(f => f.Bytes);
@@ -203,7 +248,7 @@ internal sealed class PackageBuilder(bool russian, IProgress<BuildProgress> prog
         int count = HbmenuOnly ? 1668 : 1669;
         long total = expected.Values.Sum(file => file.size);
         Require(zip.Entries.Count==count && expected.Count==count &&
-                expected.ContainsKey(Home)==!HbmenuOnly && (HbmenuOnly || total==466761648),
+                expected.ContainsKey(Home)==!HbmenuOnly && (HbmenuOnly || total==466765232),
                 "Wrong output layout");
         long read = 0;
         foreach (var item in zip.Entries)
@@ -217,24 +262,24 @@ internal sealed class PackageBuilder(bool russian, IProgress<BuildProgress> prog
         Require(read==total && expected.Count==0, "Incomplete package");
     }
 
-    internal void Run(string sourceFolder, string destination)
+    internal GameVersionSnapshot Run(string sourceFolder, string destination)
     {
         Report(Step.Checking,0);
         string game = LocalFolder(sourceFolder);
-        CheckVersion(game);
+        var version = CheckVersion(game);
         string output = ValidateOutput(game,destination);
         using var bundle = new RuntimeBundle();
         var staging = Directory.CreateTempSubdirectory("Colony-NX-");
-        string partial = Path.Combine(Path.GetDirectoryName(output),".colony-"+Guid.NewGuid().ToString("N")+".partial");
+        string partial = Path.Combine(Path.GetDirectoryName(output)!,".colony-"+Guid.NewGuid().ToString("N")+".partial");
         bool mine = false;
         try
         {
             var inputs = staging.CreateSubdirectory("source").FullName;
             var outputs = staging.CreateSubdirectory("adapted").FullName;
-            Stage(bundle,game,inputs,outputs);
             using (var temp = new FileStream(partial,FileMode.CreateNew,FileAccess.ReadWrite,FileShare.None))
             {
                 mine = true;
+                Stage(bundle,game,inputs,outputs);
                 Pack(bundle,temp,game,inputs,outputs);
                 Verify(temp);
             }
@@ -242,6 +287,7 @@ internal sealed class PackageBuilder(bool russian, IProgress<BuildProgress> prog
             File.Move(partial,output,overwrite:false);
             mine = false;
             progress?.Report(new BuildProgress(Step.Done,100));
+            return version;
         }
         finally
         {
